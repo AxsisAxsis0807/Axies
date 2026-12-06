@@ -1,0 +1,93 @@
+# Security and Privacy
+
+AXIES is a static client-side app with no backend, accounts, cookies for tracking or third-party scripts. The main risks are untrusted imported data, local storage integrity and supply-chain/deployment configuration.
+
+## 1. Data handling
+
+- All user data (profile name, avatar glyph, settings, favorites, score records) is stored in `localStorage` under a single versioned key.
+- Nothing is transmitted. There is no analytics, telemetry, error reporting or ad request in this build.
+- Data is per-browser and per-origin. Clearing site data deletes it; export produces a JSON file the user controls.
+- Import replaces local state after validation and keeps the previous state in a backup slot for one-step restore.
+- `sessionMs`, device class and input method are stored for context. They are not sent anywhere.
+
+## 2. Untrusted input
+
+All persisted/imported data passes `migrateState` → `sanitizeState`:
+
+- Objects only; arrays and primitives fall back to defaults.
+- Records: finite numeric score/timestamp, bounded string lengths, id/slug charset checks, enum checks for input/device/difficulty, clamped duration/session time, metric label keys must exist in the English catalog, metrics and records capped.
+- Settings: enums validated, volume clamped 0–1, keybinds must be four unique `Key[A-Z]` codes, per-game settings limited to 100 games × 30 keys with charset/length checks.
+- Favorites: strings matching the id charset, de-duplicated, capped.
+- State records are sorted and capped at `MAX_RECORDS = 2000`.
+
+Rejected values are dropped, not coerced into surprising types. A corrupt or newer schema never crashes the app.
+
+## 3. Rendering safety
+
+- No `dangerouslySetInnerHTML`, `innerHTML`, `eval` or dynamic script injection.
+- All user text is rendered as React text nodes.
+- Result share cards draw text on Canvas; no remote images or user HTML.
+- External links use `rel="noreferrer noopener"` and `target="_blank"`.
+- Translation strings are static assets, not user input.
+
+## 4. Local storage failure handling
+
+- Reads/writes are wrapped; quota/security errors fall back to in-memory state and set `storageOk = false`.
+- The result screen tells the user when a run could not be saved.
+- Import is atomic from the user's perspective: invalid JSON leaves existing data unchanged.
+- No secrets, tokens or credentials are ever written to storage.
+
+## 5. Browser surface
+
+- No service worker, no `postMessage` listeners, no cross-origin iframes.
+- Clipboard use is limited to an explicit "Share result" action; failure is handled.
+- `navigator.share` is used when available, behind a user action.
+- Fullscreen is not required; the app avoids pointer lock and raw keyboard capture.
+
+## 6. Supply chain
+
+- Runtime dependencies are limited to React, React DOM, React Router and Lucide.
+- `package-lock.json` is committed; CI uses `npm ci`.
+- No postinstall scripts are relied on. Review new dependencies for install scripts, network calls and license.
+- Keep Node and GitHub Actions versions current; pin actions to major versions and review before upgrading.
+- Do not add a package that phones home at runtime without an explicit privacy decision.
+
+## 7. Deployment headers
+
+Configure at the host (not in client code):
+
+```
+Content-Security-Policy:
+  default-src 'self';
+  script-src 'self';
+  style-src 'self' 'unsafe-inline';
+  img-src 'self' data:;
+  font-src 'self';
+  connect-src 'self';
+  object-src 'none';
+  base-uri 'self';
+  frame-ancestors 'none';
+  form-action 'self';
+Referrer-Policy: strict-origin-when-cross-origin
+X-Content-Type-Options: nosniff
+Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()
+```
+
+`style-src 'unsafe-inline'` is currently needed for React inline styles and Tailwind's generated runtime styles; revisit with a nonce/hash if the host supports it. When an ad vendor is added, extend `script-src`/`connect-src`/`frame-src` for its exact domains and document why. Never add `unsafe-eval`.
+
+HTTPS is required in production (Web Audio, clipboard and share APIs assume a secure context).
+
+## 8. Privacy copy
+
+- Footer: results are stored on this device; no account or tracking.
+- Profile: guest mode, local-only note, export/import.
+- Help/About: methodology and limits; no claim of verified competitive integrity.
+- If ads or analytics are added, update these pages **before** enabling the feature and collect consent where required.
+
+## 9. Integrity limits
+
+Local records can be edited by the user (browser devtools). Validation prevents malformed data from breaking the UI; it does not make scores trustworthy for competition. Global rankings require server-side attestation (see `RANKING_SPEC.md`). The UI must not imply otherwise.
+
+## 10. Reporting
+
+There is no security contact configured yet. Before public launch, add a `security.txt` or a monitored address to `SECURITY.md` and the About page. Do not publish a personal email without consent.

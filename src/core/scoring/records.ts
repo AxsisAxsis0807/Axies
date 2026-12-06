@@ -1,0 +1,137 @@
+import type { GameDefinition } from '@/games/registry/types';
+import type { GameSettings, ScoreBucket, ScoreRecord } from '@/core/types';
+import { bucketKey, isBetter } from '@/core/types';
+import { rankForScore } from '@/core/scoring/rank';
+
+export function recordBucket(record: ScoreRecord): ScoreBucket {
+  return {
+    gameId: record.gameId,
+    inputMethod: record.inputMethod,
+    difficulty: record.difficulty,
+    durationSec: record.durationSec,
+    rulesVersion: record.rulesVersion,
+  };
+}
+
+export function bestRecord(records: ScoreRecord[], lowerIsBetter: boolean): ScoreRecord | undefined {
+  return records.reduce<ScoreRecord | undefined>((best, record) => {
+    if (!best) return record;
+    if (isBetter(record.score, best.score, lowerIsBetter)) return record;
+    if (record.score === best.score && record.playedAt < best.playedAt) return record;
+    return best;
+  }, undefined);
+}
+
+/** Best run for a game, optionally limited to a single input method. */
+export function personalBest(
+  records: ScoreRecord[],
+  gameId: string,
+  lowerIsBetter: boolean,
+  inputMethod?: string,
+): ScoreRecord | undefined {
+  const filtered = records.filter(
+    (record) => record.gameId === gameId && (!inputMethod || record.inputMethod === inputMethod),
+  );
+  return bestRecord(filtered, lowerIsBetter);
+}
+
+export function bestInBucket(
+  records: ScoreRecord[],
+  bucket: ScoreBucket,
+  lowerIsBetter: boolean,
+): ScoreRecord | undefined {
+  const key = bucketKey(bucket);
+  return bestRecord(
+    records.filter((record) => bucketKey(recordBucket(record)) === key),
+    lowerIsBetter,
+  );
+}
+
+export function latestRecords(records: ScoreRecord[], limit: number): ScoreRecord[] {
+  return [...records].sort((a, b) => b.playedAt - a.playedAt).slice(0, limit);
+}
+
+export function latestPerGame(records: ScoreRecord[]): Map<string, ScoreRecord> {
+  const map = new Map<string, ScoreRecord>();
+  for (const record of records) {
+    const current = map.get(record.gameId);
+    if (!current || record.playedAt > current.playedAt) map.set(record.gameId, record);
+  }
+  return map;
+}
+
+export function scoreRank(game: GameDefinition, score: number): ReturnType<typeof rankForScore> {
+  return rankForScore(
+    { direction: game.score.direction, thresholds: game.rankThresholds },
+    score,
+  );
+}
+
+export function bestRankForGame(
+  game: GameDefinition,
+  records: ScoreRecord[],
+): ReturnType<typeof rankForScore> {
+  const pb = personalBest(records, game.id, game.score.direction === 'lower');
+  return pb ? scoreRank(game, pb.score) : 'UNRANKED';
+}
+
+export function countRuns(records: ScoreRecord[], gameId: string): number {
+  return records.filter((record) => record.gameId === gameId).length;
+}
+
+export function inputMethodsForGame(records: ScoreRecord[], gameId: string): string[] {
+  return [...new Set(records.filter((r) => r.gameId === gameId).map((r) => r.inputMethod))];
+}
+
+export type GameRecordFilter = {
+  gameId: string;
+  inputMethod?: string | 'all';
+  difficulty?: string | 'all';
+  rulesVersion?: string | 'all';
+  durationSec?: number | 'all';
+  period?: 'daily' | 'weekly' | 'monthly' | 'all';
+  now?: number;
+};
+
+const PERIOD_MS = {
+  daily: 24 * 60 * 60 * 1000,
+  weekly: 7 * 24 * 60 * 60 * 1000,
+  monthly: 30 * 24 * 60 * 60 * 1000,
+} as const;
+
+export function filterRecords(records: ScoreRecord[], filter: GameRecordFilter): ScoreRecord[] {
+  const now = filter.now ?? Date.now();
+  return records.filter((record) => {
+    if (record.gameId !== filter.gameId) return false;
+    if (filter.inputMethod && filter.inputMethod !== 'all' && record.inputMethod !== filter.inputMethod)
+      return false;
+    if (filter.difficulty && filter.difficulty !== 'all' && record.difficulty !== filter.difficulty)
+      return false;
+    if (filter.rulesVersion && filter.rulesVersion !== 'all' && record.rulesVersion !== filter.rulesVersion)
+      return false;
+    if (
+      typeof filter.durationSec === 'number' &&
+      Math.abs(record.durationSec - filter.durationSec) > 1
+    )
+      return false;
+    if (filter.period && filter.period !== 'all') {
+      const window = PERIOD_MS[filter.period];
+      if (record.playedAt < now - window) return false;
+    }
+    return true;
+  });
+}
+
+export function bestPerUser(
+  records: ScoreRecord[],
+  lowerIsBetter: boolean,
+): ScoreRecord[] {
+  return bestRecord(records, lowerIsBetter) ? [bestRecord(records, lowerIsBetter) as ScoreRecord] : [];
+}
+
+export function settingsKey(settings: GameSettings): string {
+  return Object.entries(settings)
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([key, value]) => `${key}=${String(value)}`)
+    .join('&');
+}

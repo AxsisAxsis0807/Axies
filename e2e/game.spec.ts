@@ -1,0 +1,49 @@
+import { expect, test } from '@playwright/test';
+
+test('completes a Reaction Time run and records the score', async ({ page }) => {
+  await page.goto('/games/reaction-time');
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Reaction Time');
+  await page.getByRole('button', { name: 'Start measured run' }).click();
+
+  await expect(page).toHaveURL(/\/games\/reaction-time\/play$/);
+  await page.getByRole('button', { name: 'Start', exact: true }).click();
+
+  for (let trial = 0; trial < 5; trial += 1) {
+    const tapButton = page.getByRole('button', { name: 'Tap now.' });
+    await expect(tapButton).toBeVisible({ timeout: 15_000 });
+    await tapButton.click();
+  }
+
+  await expect(page.getByText('Result', { exact: true })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText('New personal best')).toBeVisible();
+  await expect(page.getByText('Valid trials')).toBeVisible();
+
+  const stored = await page.evaluate(() => localStorage.getItem('axies.state.v1'));
+  expect(stored).not.toBeNull();
+  expect(stored).toContain('reaction');
+
+  await page.goto('/leaderboards?game=reaction-time');
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Individual leaderboards');
+  await expect(page.getByRole('cell', { name: /ms/ }).first()).toBeVisible();
+});
+
+test('invalidates a run when the page loses focus', async ({ page }) => {
+  await page.goto('/games/reaction-time/play');
+  await page.getByRole('button', { name: 'Start', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Tap now.' })).toBeVisible({ timeout: 15_000 });
+
+  await page.evaluate(() => window.dispatchEvent(new Event('blur')));
+  await expect(page.getByRole('heading', { name: 'Run invalidated' })).toBeVisible();
+  await expect(page.getByText('The run was invalidated')).toBeVisible();
+});
+
+test('aborts an active run without saving', async ({ page }) => {
+  await page.goto('/games/tap-speed/play');
+  await page.getByRole('button', { name: 'Start', exact: true }).click();
+  await page.getByRole('button', { name: 'Stop test' }).click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await page.getByRole('button', { name: 'Discard run' }).click();
+  await expect(page).toHaveURL(/\/games\/tap-speed$/);
+  const stored = await page.evaluate(() => localStorage.getItem('axies.state.v1'));
+  expect(stored === null || !stored.includes('tapspeed')).toBe(true);
+});

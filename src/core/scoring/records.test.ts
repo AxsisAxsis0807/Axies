@@ -1,0 +1,108 @@
+import { describe, expect, it } from 'vitest';
+import {
+  bestInBucket,
+  bestPerUser,
+  filterRecords,
+  personalBest,
+} from '@/core/scoring/records';
+import type { ScoreRecord } from '@/core/types';
+
+function record(overrides: Partial<ScoreRecord> = {}): ScoreRecord {
+  return {
+    id: Math.random().toString(36),
+    gameId: 'reaction',
+    slug: 'reaction-time',
+    score: 250,
+    unit: 'ms',
+    lowerIsBetter: true,
+    inputMethod: 'mouse',
+    deviceClass: 'desktop',
+    difficulty: 'EASY',
+    durationSec: 20,
+    rulesVersion: '1.0.0',
+    gameVersion: '1.0.0',
+    validTrials: 5,
+    invalidTrials: 0,
+    metrics: [],
+    settings: {},
+    playedAt: 1_700_000_000_000,
+    sessionMs: 5000,
+    ...overrides,
+  };
+}
+
+describe('personalBest', () => {
+  it('picks the lowest score for lower-is-better games', () => {
+    const records = [
+      record({ score: 250 }),
+      record({ score: 210, playedAt: 1_700_000_100_000 }),
+      record({ score: 230 }),
+    ];
+    expect(personalBest(records, 'reaction', true)?.score).toBe(210);
+  });
+
+  it('picks the highest score for higher-is-better games', () => {
+    const records = [
+      record({ gameId: 'tapspeed', score: 7.2, lowerIsBetter: false }),
+      record({ gameId: 'tapspeed', score: 9.4, lowerIsBetter: false }),
+    ];
+    expect(personalBest(records, 'tapspeed', false)?.score).toBe(9.4);
+  });
+
+  it('filters by input method', () => {
+    const records = [
+      record({ score: 200, inputMethod: 'touch' }),
+      record({ score: 240, inputMethod: 'keyboard' }),
+    ];
+    expect(personalBest(records, 'reaction', true, 'keyboard')?.score).toBe(240);
+  });
+});
+
+describe('bestInBucket', () => {
+  it('only compares runs with the same ranking conditions', () => {
+    const bucket = {
+      gameId: 'reaction',
+      inputMethod: 'mouse' as const,
+      difficulty: 'EASY' as const,
+      durationSec: 20,
+      rulesVersion: '1.0.0',
+    };
+    const records = [
+      record({ score: 200, difficulty: 'HARD' }),
+      record({ score: 240, rulesVersion: '0.9.0' }),
+      record({ score: 230 }),
+      record({ score: 260 }),
+    ];
+    expect(bestInBucket(records, bucket, true)?.score).toBe(230);
+  });
+});
+
+describe('filterRecords', () => {
+  const now = 1_700_000_000_000;
+  it('applies period, input and difficulty filters', () => {
+    const records = [
+      record({ playedAt: now - 1000, inputMethod: 'touch' }),
+      record({ playedAt: now - 10 * 24 * 60 * 60 * 1000, inputMethod: 'touch' }),
+      record({ playedAt: now - 1000, inputMethod: 'mouse', difficulty: 'HARD' }),
+    ];
+    expect(
+      filterRecords(records, {
+        gameId: 'reaction',
+        inputMethod: 'touch',
+        difficulty: 'all',
+        period: 'daily',
+        now,
+      }),
+    ).toHaveLength(1);
+    expect(
+      filterRecords(records, { gameId: 'reaction', difficulty: 'HARD', period: 'all', now }),
+    ).toHaveLength(1);
+  });
+});
+
+describe('bestPerUser', () => {
+  it('returns a single best row when records exist', () => {
+    expect(bestPerUser([], true)).toEqual([]);
+    expect(bestPerUser([record({ score: 300 }), record({ score: 200 })], true)).toHaveLength(1);
+  });
+});

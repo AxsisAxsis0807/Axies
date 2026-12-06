@@ -1,0 +1,4 @@
+User-agent: *
+Disallow: /
+
+# Preview/staging build: indexing is intentionally disabled.

@@ -1,0 +1,16 @@
+{
+  "slugs": [
+    "reaction-time",
+    "target-rush",
+    "beat-accuracy",
+    "visual-memory",
+    "tap-speed",
+    "choice-reaction",
+    "four-key-accuracy",
+    "command-input",
+    "start-reaction",
+    "route-planning",
+    "visual-search",
+    "shape-matching"
+  ]
+}
