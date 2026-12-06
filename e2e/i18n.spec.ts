@@ -7,6 +7,7 @@ const localeCases = [
   ['en-US', 'en'], ['ja-JP', 'ja'], ['es-MX', 'es'], ['pt-BR', 'pt-BR'],
   ['zh-CN', 'zh-Hans'], ['zh-TW', 'zh-Hant'], ['ko-KR', 'ko'],
   ['de-DE', 'de'], ['fr-FR', 'fr'], ['ru-RU', 'ru'], ['id-ID', 'id'],
+  ['hi-IN', 'hi'], ['ar-SA', 'ar'],
 ] as const;
 
 for (const [locale, expectedLang] of localeCases) {
@@ -18,6 +19,7 @@ for (const [locale, expectedLang] of localeCases) {
         for (const path of routes) {
           await page.goto(path);
           await expect(page.locator('html')).toHaveAttribute('lang', expectedLang);
+          await expect(page.locator('html')).toHaveAttribute('dir', expectedLang === 'ar' ? 'rtl' : 'ltr');
           await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
           await expect.poll(() => page.evaluate(() =>
             document.documentElement.scrollWidth - document.documentElement.clientWidth
@@ -194,5 +196,69 @@ test.describe('narrow German settings regression', () => {
     expect(layout.overflow, JSON.stringify(layout.overflowing)).toBeLessThanOrEqual(1);
     await expect(page.locator('#settings-volume')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Testton abspielen' })).toBeVisible();
+  });
+});
+
+for (const [locale, expectedLang, home, settings, game, rules] of [
+  ['hi-IN', 'hi', 'गेम चुनें', 'सेटिंग्स', 'लय सटीकता', 'स्पेस दबाएँ, क्लिक करें या टैप करें'],
+  ['ar-SA', 'ar', 'اختر لعبة', 'الإعدادات', 'دقة الإيقاع', 'اضغط مفتاح المسافة أو انقر أو المس الشاشة'],
+  ['ar-EG', 'ar', 'اختر لعبة', 'الإعدادات', 'دقة الإيقاع', 'اضغط مفتاح المسافة أو انقر أو المس الشاشة'],
+] as const) {
+  test.describe(`Device language: ${locale}`, () => {
+    test.use({ locale });
+    test('renders translated content and restores text direction with language preference', async ({ page }) => {
+      await page.setViewportSize({ width: 320, height: 568 });
+      await page.goto('/');
+      await expect(page.locator('html')).toHaveAttribute('lang', expectedLang);
+      await expect(page.locator('html')).toHaveAttribute('dir', expectedLang === 'ar' ? 'rtl' : 'ltr');
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText(home);
+      await page.goto('/games/beat-accuracy/play');
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText(game);
+      await expect(page.getByText(rules, { exact: false })).toBeVisible();
+      await page.goto('/settings');
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText(settings);
+      const picker = page.locator('#settings-language');
+      await expect(picker).toHaveValue('system');
+      const override = expectedLang === 'ar' ? 'hi' : 'ar';
+      await picker.selectOption(override);
+      await expect(page.locator('html')).toHaveAttribute('lang', override);
+      await expect(page.locator('html')).toHaveAttribute('dir', override === 'ar' ? 'rtl' : 'ltr');
+      await page.reload();
+      await expect(picker).toHaveValue(override);
+      await expect(page.locator('html')).toHaveAttribute('dir', override === 'ar' ? 'rtl' : 'ltr');
+      await picker.selectOption('system');
+      await expect(page.locator('html')).toHaveAttribute('lang', expectedLang);
+      await expect(page.locator('html')).toHaveAttribute('dir', expectedLang === 'ar' ? 'rtl' : 'ltr');
+    });
+  });
+}
+
+test.describe('Arabic physical input order', () => {
+  test.use({ locale: 'ar-SA', viewport: { width: 390, height: 844 } });
+  test('RTL interface preserves left-to-right four-key bindings and playing lanes', async ({ page }) => {
+    await page.goto('/settings');
+    await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
+    const bindingPositions = [];
+    for (let i = 0; i < 4; i++) {
+      const key = page.locator(`#keybind-${i}`);
+      await expect(key).toHaveValue(['D', 'F', 'J', 'K'][i]);
+      bindingPositions.push((await key.boundingBox())!.x);
+    }
+    expect(bindingPositions).toEqual([...bindingPositions].sort((a, b) => a - b));
+    await page.goto('/games/four-key-accuracy/play');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('دقة أربعة مفاتيح');
+    await page.getByRole('button', { name: 'ابدأ', exact: true }).click();
+    const surface = page.getByTestId('physical-game-surface');
+    await expect(surface).toBeVisible();
+    await expect(surface).toHaveCSS('direction', 'ltr');
+    await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
+    const lanePositions = [];
+    for (let i = 0; i < 4; i++) {
+      const lane = surface.getByRole('button', { name: `المسار ${i + 1} – ${['D', 'F', 'J', 'K'][i]}`, exact: true });
+      await expect(lane).toBeVisible();
+      lanePositions.push((await lane.boundingBox())!.x);
+    }
+    expect(lanePositions).toEqual([...lanePositions].sort((a, b) => a - b));
+    expect(new Set(lanePositions).size).toBe(4);
   });
 });

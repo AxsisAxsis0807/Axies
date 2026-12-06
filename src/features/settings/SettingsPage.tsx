@@ -94,8 +94,8 @@ function Switch({
         }}
       >
         <span
-          className="absolute top-0.5 h-5 w-5 rounded-full bg-white transition-[left]"
-          style={{ left: checked ? 'calc(100% - 22px)' : '2px' }}
+          className="absolute top-0.5 h-5 w-5 rounded-full bg-white transition-[inset-inline-start]"
+          style={{ insetInlineStart: checked ? 'calc(100% - 22px)' : '2px' }}
           aria-hidden="true"
         />
       </button>
@@ -282,11 +282,12 @@ export default function SettingsPage() {
             {t('settings.keybinds')}
           </h3>
           <p className="mb-2 text-[11px] text-muted">{t('settings.keybindsHint')}</p>
-          <div className="grid grid-cols-4 gap-2">
+          <div dir="ltr" className="grid grid-cols-4 gap-2">
             {settings.keybinds.map((code, lane) => (
               <div key={lane} className="min-w-0">
                 <label
                   htmlFor={`keybind-${lane}`}
+                  dir="auto"
                   className="mb-1 block text-[11px] text-muted [overflow-wrap:anywhere]"
                 >
                   {t('settings.keybindLane', { lane: lane + 1 })}
@@ -319,7 +320,7 @@ export default function SettingsPage() {
               <RotateCcw size={13} aria-hidden="true" />
               {t('settings.keybindReset')}
             </Button>
-            <span className="min-w-0 text-[11px] text-muted [overflow-wrap:anywhere]">
+            <span dir="ltr" className="min-w-0 text-[11px] text-muted [overflow-wrap:anywhere]">
               {settings.keybinds.map((code) => keyLabel(code)).join(' · ')}
             </span>
           </div>

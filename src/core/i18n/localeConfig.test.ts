@@ -44,7 +44,13 @@ describe('locale negotiation', () => {
     expect(matchPreferredLocale(['pt-BR', 'en-US'], ENABLED_LOCALES)).toBe('pt-BR');
     expect(matchPreferredLocale(['es-MX', 'en-US'], ENABLED_LOCALES)).toBe('es');
     expect(resolveLocale('system', 'ja')).toBe('ja');
-    expect(resolveLocale('ar', 'ja')).toBe('ja');
+    expect(resolveLocale('ar', 'ja')).toBe('ar');
+    expect(resolveLocale('hi', 'ar')).toBe('hi');
+    expect(resolveLocale('xx-ZZ', 'ja')).toBe('ja');
+    expect(matchPreferredLocale(['hi-IN', 'en-US'], ENABLED_LOCALES)).toBe('hi');
+    expect(matchPreferredLocale(['ar-SA', 'en-US'], ENABLED_LOCALES)).toBe('ar');
+    expect(matchPreferredLocale(['ar-EG', 'en-US'], ENABLED_LOCALES)).toBe('ar');
+    expect(localeDirection('hi')).toBe('ltr');
     expect(localeDirection('ar')).toBe('rtl');
     expect(localeDirection('ja')).toBe('ltr');
   });

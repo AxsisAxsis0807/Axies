@@ -146,7 +146,7 @@ export function GameRunner({ game, onExit }: { game: GameDefinition; onExit: () 
             onClick={requestExit}
             className="inline-flex h-10 items-center gap-1.5 rounded-control px-2 text-sm text-muted hover:bg-surface hover:text-ink"
           >
-            <ArrowLeft size={16} aria-hidden="true" />
+            <ArrowLeft size={16} aria-hidden="true" className="shrink-0 rtl:rotate-180" />
             {t('common.back')}
           </button>
           <div className="flex items-center gap-2 text-[11px] text-muted">
@@ -267,7 +267,7 @@ export function GameRunner({ game, onExit }: { game: GameDefinition; onExit: () 
             <ProgressBar value={hud.progress ?? 0} label={t('play.progress')} />
             <Card className="relative mt-3 overflow-hidden p-3 sm:p-5">
               {/* Keep physical game coordinates and lane order independent of UI direction. */}
-              <div dir="ltr">
+              <div dir="ltr" data-testid="physical-game-surface">
               {GameComponent ? (
                 <Suspense fallback={<Skeleton className="h-64 w-full" />}>
                   <GameComponent
