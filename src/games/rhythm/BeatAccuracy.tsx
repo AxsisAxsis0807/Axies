@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { GameRuntimeProps } from '@/games/registry';
 import { settingNumber } from '@/games/registry';
-import { inputMethodFromPointer } from '@/core/input/device';
-import { mean, stdDev } from '@/core/scoring/stats';
+import { inputMethodFromPointer, InputTracker } from '@/core/input/device';
+import { meanAbsoluteError, stdDev } from '@/core/scoring/stats';
 import { monotonicNow, startRafLoop } from '@/core/timing/clock';
 import type { InputMethod } from '@/core/types';
 import { useGlobalKeydown } from '@/games/shared/gameUtils';
@@ -28,7 +28,7 @@ export default function BeatAccuracy({ settings, finish, setHud, sound, t }: Gam
   const consumedRef = useRef<Set<number>>(new Set());
   const missesRef = useRef(0);
   const finishedRef = useRef(false);
-  const lastInput = useRef<InputMethod | undefined>(undefined);
+  const inputs = useRef(new InputTracker());
   const markerRef = useRef<HTMLSpanElement | null>(null);
   const flashTimer = useRef<number | null>(null);
 
@@ -36,19 +36,19 @@ export default function BeatAccuracy({ settings, finish, setHud, sound, t }: Gam
     if (finishedRef.current) return;
     finishedRef.current = true;
     const values = errorsRef.current;
-    const score = values.length > 0 ? Math.round(mean(values)) : 1000;
+    const score = values.length > 0 ? Math.round(meanAbsoluteError(values)) : 1000;
     finish({
       score,
       unit: 'ms',
       lowerIsBetter: true,
       validTrials: values.length,
       invalidTrials: Math.max(0, rounds - values.length),
-      inputMethod: lastInput.current,
+      inputMethod: inputs.current.primary(),
       metrics: [
         {
           key: 'meanError',
           labelKey: 'metric.meanError',
-          value: values.length ? mean(values) : 0,
+          value: values.length ? meanAbsoluteError(values) : 0,
           unit: 'ms',
         },
         {
@@ -75,7 +75,7 @@ export default function BeatAccuracy({ settings, finish, setHud, sound, t }: Gam
       const now = monotonicNow();
       const index = Math.round((now - firstBeat) / interval);
       if (index < 0 || index >= rounds) return;
-      lastInput.current = method;
+      inputs.current.add(method);
       if (consumedRef.current.has(index)) {
         missesRef.current += 1;
         sound.miss();

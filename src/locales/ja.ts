@@ -95,6 +95,13 @@ export const ja: Record<MessageKey, string> = {
     'AXIESはブラウザ上でのパフォーマンスを測定します。端末やブラウザの入力遅延を補正することはできません。',
   'footer.repo': 'リポジトリ',
 
+  'library.title': 'ゲームで遊ぼう',
+  'library.subtitle': '好きなゲームを選んですぐに遊ぼう。',
+  'library.search': 'ゲームを検索',
+  'library.details': '詳細',
+  'library.detailsFor': '{name}の詳細',
+  'library.advanced': '詳細な絞り込み',
+
   'home.heroEyebrow': 'THE GAMER SKILL LAB',
   'home.heroTitle1': 'Play. Measure.',
   'home.heroTitle2': 'Master.',
@@ -478,7 +485,7 @@ export const ja: Record<MessageKey, string> = {
     'AXIES上の画像、アイコン、文章、ゲームルールはすべてオリジナルです。第三者のゲーム素材・音源・コードはコピーしていません。外部ライブラリには各パッケージのライセンスが適用されます。',
   'about.statusTitle': '現在の状態',
   'about.statusBody':
-    'これは初期基盤リリースです。12種類のプレイ可能なテスト、ローカル記録、暫定ランク、英語・日本語UIを備えます。アカウント、世界ランキング、広告は意図的に未実装です。',
+    'これは初期基盤リリースです。12種類のプレイ可能なテスト、ローカル記録、暫定ランク、多言語UIを備えます。アカウント、世界ランキング、広告は意図的に未実装です。',
   'about.repoLabel': 'リポジトリを見る',
 
   'category.GENERAL.name': '基礎能力',

@@ -18,6 +18,9 @@ import {
 } from '@/core/storage/schema';
 import {
   downloadExport,
+  downloadRecovery,
+  getRecoveryRaw,
+  replacePrimaryAfterRecovery,
   loadState,
   parseImport,
   persistState,
@@ -44,7 +47,9 @@ interface AppDataValue {
   exportData: () => void;
   importData: (text: string) => boolean;
   restoreBackup: () => boolean;
-  clearAll: () => void;
+  recoveryAvailable: boolean;
+  exportRecovery: () => boolean;
+  clearAll: () => boolean;
 }
 
 const AppDataContext = createContext<AppDataValue | null>(null);
@@ -55,16 +60,16 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
   const [storageOk, setStorageOk] = useState(initial.storageOk);
   const [recoveredFromBackup] = useState(initial.recoveredFromBackup);
   const [backupAvailable, setBackupAvailable] = useState(() => readBackup() !== null);
-  const firstRender = useRef(true);
+  const lastPersisted = useRef(state);
+  const [recoveryAvailable, setRecoveryAvailable] = useState(() => getRecoveryRaw() !== null);
 
   // Persist after any change. Failures are surfaced through `storageOk`.
   useEffect(() => {
-    if (firstRender.current) {
-      firstRender.current = false;
-      return;
-    }
+    if (lastPersisted.current === state) return;
     const result = persistState(state);
+    if (result.ok) lastPersisted.current = state;
     setStorageOk(result.ok);
+    if (result.reason === 'parse') setRecoveryAvailable(getRecoveryRaw() !== null);
   }, [state]);
 
   // Apply theme, motion and focus-ring preferences to the document.
@@ -170,24 +175,43 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
   const importData = useCallback((text: string) => {
     const next = parseImport(text);
     if (!next) return false;
-    writeBackup(state);
+    if (!writeBackup(state)) return false;
     setBackupAvailable(true);
-    setState({ ...next, updatedAt: Date.now() });
+    const replacement = { ...next, updatedAt: Date.now() };
+    if (!replacePrimaryAfterRecovery(replacement).ok) return false;
+    lastPersisted.current = replacement;
+    setStorageOk(true);
+    setRecoveryAvailable(getRecoveryRaw() !== null);
+    setState(replacement);
     return true;
   }, [state]);
 
   const restoreBackup = useCallback(() => {
     const backup = readBackup();
     if (!backup) return false;
-    setState({ ...backup, updatedAt: Date.now() });
+    const replacement = { ...backup, updatedAt: Date.now() };
+    if (!replacePrimaryAfterRecovery(replacement).ok) return false;
+    lastPersisted.current = replacement;
+    setStorageOk(true);
+    setRecoveryAvailable(getRecoveryRaw() !== null);
+    setState(replacement);
     return true;
   }, []);
 
   const clearAll = useCallback(() => {
-    removeStoredState();
-    setState(createInitialState());
+    if (!removeStoredState()) {
+      setStorageOk(false);
+      setBackupAvailable(readBackup() !== null);
+      setRecoveryAvailable(getRecoveryRaw() !== null);
+      return false;
+    }
+    const empty = createInitialState();
+    lastPersisted.current = empty;
+    setState(empty);
     setBackupAvailable(false);
+    setRecoveryAvailable(false);
     setStorageOk(true);
+    return true;
   }, []);
 
   const value = useMemo<AppDataValue>(
@@ -209,6 +233,8 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
       exportData,
       importData,
       restoreBackup,
+      recoveryAvailable,
+      exportRecovery: downloadRecovery,
       clearAll,
     }),
     [
@@ -225,6 +251,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
       exportData,
       importData,
       restoreBackup,
+      recoveryAvailable,
       clearAll,
     ],
   );

@@ -4,9 +4,9 @@ import { Download, HardDrive, ShieldCheck, Trash2, Upload, UserRound } from 'luc
 import { useI18n } from '@/core/i18n';
 import { useAppData } from '@/core/storage/AppDataContext';
 import { AVATARS } from '@/core/storage/schema';
-import { rankKey } from '@/core/i18n/labels';
+import { rankKey, recordConditionLabel } from '@/core/i18n/labels';
 import { GAME_CATALOG } from '@/games/registry';
-import { personalBest, scoreRank } from '@/core/scoring/records';
+import { currentBucketBests, scoreRank } from '@/core/scoring/records';
 import { formatScore } from '@/core/scoring/stats';
 import { usePageMeta } from '@/hooks/usePageMeta';
 import { PageHeader } from '@/components/ui/PageHeader';
@@ -28,6 +28,8 @@ export default function ProfilePage() {
     importData,
     restoreBackup,
     clearAll,
+    recoveryAvailable,
+    exportRecovery,
   } = useAppData();
   const { push } = useToast();
   const [name, setName] = useState(profile.displayName);
@@ -42,15 +44,18 @@ export default function ProfilePage() {
     path: '/profile',
   });
 
-  const ranked = GAME_CATALOG.map((game) => ({
-    game,
-    record: personalBest(records, game.id, game.score.direction === 'lower'),
-  })).filter((entry) => Boolean(entry.record));
+  const ranked = GAME_CATALOG.flatMap((game) => currentBucketBests(game, records).map((record) => ({ game, record })));
+  const rankedGames = new Set(ranked.map(({ game }) => game.id)).size;
 
   const history = [...records].sort((a, b) => b.playedAt - a.playedAt).slice(0, 20);
 
   const handleImport = async (file: File | undefined) => {
     if (!file) return;
+    if (file.size > 8 * 1024 * 1024) {
+      push(t('profile.importError'));
+      if (fileInput.current) fileInput.current.value = '';
+      return;
+    }
     setImporting(true);
     try {
       const text = await file.text();
@@ -174,7 +179,7 @@ export default function ProfilePage() {
         <div className="space-y-4">
           <div className="grid grid-cols-3 gap-2">
             <Stat label={t('statistics.plays')} value={records.length} />
-            <Stat label={t('statistics.bestRanks')} value={ranked.length} />
+            <Stat label={t('statistics.bestRanks')} value={rankedGames} />
             <Stat label={t('statistics.favorites')} value={favorites.length} />
           </div>
 
@@ -187,12 +192,12 @@ export default function ProfilePage() {
                   const record = entry.record;
                   if (!record) return null;
                   return (
-                    <li key={game.id}>
+                    <li key={record.id}>
                       <Link
                         to={`/games/${game.slug}`}
-                        className="flex items-center justify-between gap-3 py-2.5 text-sm hover:text-accent"
+                        className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-sm hover:text-accent"
                       >
-                        <span className="min-w-0 truncate">{t(game.nameKey)}</span>
+                        <span className="min-w-0 flex-1 break-words">{t(game.nameKey)}<span className="block text-[11px] text-muted">{recordConditionLabel(game, record, t)}</span></span>
                         <span className="flex shrink-0 items-center gap-2">
                           <span className="font-medium tabular">{formatScore(record.score, record.unit)}</span>
                           <Badge tone="accent">{t(rankKey(scoreRank(game, record.score)))}</Badge>
@@ -276,10 +281,16 @@ export default function ProfilePage() {
                 aria-label={t('profile.importData')}
                 onChange={(event) => void handleImport(event.target.files?.[0])}
               />
+              {recoveryAvailable ? (
+                <Button onClick={() => { if (exportRecovery()) push(t('profile.exportSuccess')); else push(t('toast.storageError')); }}>
+                  <Download size={15} aria-hidden="true" />
+                  {t('profile.exportData')} · axies-recovery-original.json
+                </Button>
+              ) : null}
               {backupAvailable ? (
                 <Button
                   onClick={() => {
-                    if (restoreBackup()) push(t('toast.imported'));
+                    if (restoreBackup()) push(t('toast.imported')); else push(t('profile.importError'));
                   }}
                 >
                   {t('common.restoreBackup')}
@@ -305,7 +316,7 @@ export default function ProfilePage() {
             <Button
               variant="danger"
               onClick={() => {
-                clearAll();
+                if (!clearAll()) { push(t('toast.storageError')); return; }
                 setName('');
                 setAvatar(AVATARS[0]);
                 setDeleteOpen(false);

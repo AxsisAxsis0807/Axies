@@ -1,11 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import {
   bestInBucket,
+  currentBucketBests,
+  latestConditionBest,
+  recordBucket,
   bestPerUser,
   filterRecords,
   personalBest,
 } from '@/core/scoring/records';
 import type { ScoreRecord } from '@/core/types';
+import { GAME_CATALOG } from '@/games/registry/catalog';
 
 function record(overrides: Partial<ScoreRecord> = {}): ScoreRecord {
   return {
@@ -104,5 +108,31 @@ describe('bestPerUser', () => {
   it('returns a single best row when records exist', () => {
     expect(bestPerUser([], true)).toEqual([]);
     expect(bestPerUser([record({ score: 300 }), record({ score: 200 })], true)).toHaveLength(1);
+  });
+});
+
+describe('score-affecting settings isolation', () => {
+  it('separates different settings and accepts equivalent key order', () => {
+    const base = record({ settings: { bpm: '120', rounds: '16' }, score: 80 });
+    const other = record({ settings: { bpm: '100', rounds: '16' }, score: 1 });
+    const reversed = record({ settings: { rounds: '16', bpm: '120' }, score: 70 });
+    expect(bestInBucket([base, other, reversed], recordBucket(base), true)?.score).toBe(70);
+    expect(bestInBucket([base], recordBucket(record()), true)).toBeUndefined();
+  });
+  it('does not merge adjacent duration buckets', () => {
+    expect(filterRecords([record({ durationSec: 19 }), record({ durationSec: 20 })], { gameId: 'reaction', durationSec: 20 })).toHaveLength(1);
+  });
+});
+
+describe('condition-specific summaries', () => {
+  it('shows independent bests and chooses the latest condition, not the highest cross-bucket score', () => {
+    const game = GAME_CATALOG.find((item) => item.id === 'reaction')!;
+    const base = { rulesVersion: game.rulesVersion, settings: { trials: '5' }, inputMethod: 'mouse' as const };
+    const older = record({ ...base, score: 125, playedAt: 1 });
+    const first = record({ ...base, settings: { trials: '10' }, score: 220, playedAt: 2 });
+    const newest = record({ ...base, settings: { trials: '10' }, score: 250, playedAt: 3 });
+    const legacy = record({ ...base, rulesVersion: '0.9.0', score: 1, playedAt: 4 });
+    expect(currentBucketBests(game, [older, first, newest, legacy])).toEqual([first, older]);
+    expect(latestConditionBest(game, [older, first, newest, legacy])).toEqual(first);
   });
 });

@@ -39,6 +39,7 @@ export function GameRunner({ game, onExit }: { game: GameDefinition; onExit: () 
     resolveSettings(game, appSettings.gameSettings[game.id]),
   );
   const session = useGameSession();
+  const { finish: finishSession, sessionStartedAt } = session;
   const [hud, setHud] = useState<HudState>({});
   const [result, setResult] = useState<RunResult | null>(null);
   const [confirmExit, setConfirmExit] = useState(false);
@@ -58,11 +59,12 @@ export function GameRunner({ game, onExit }: { game: GameDefinition; onExit: () 
 
   const handleFinish = useCallback(
     (outcome: GameOutcome) => {
-      if (finished.current) return;
+      if (finished.current || !finishSession()) return;
       finished.current = true;
 
       const inputMethod: RecordedInputMethod = outcome.inputMethod ?? 'unknown';
       const bucket: ScoreBucket = {
+        settings,
         gameId: game.id,
         inputMethod,
         difficulty: game.difficulty,
@@ -71,8 +73,8 @@ export function GameRunner({ game, onExit }: { game: GameDefinition; onExit: () 
       };
       const previousBest = bestInBucket(records, bucket, outcome.lowerIsBetter) ?? null;
       const newBest = !previousBest || isBetter(outcome.score, previousBest.score, outcome.lowerIsBetter);
-      const sessionMs = session.sessionStartedAt
-        ? Math.max(0, performance.now() - session.sessionStartedAt)
+      const sessionMs = sessionStartedAt !== null
+        ? Math.max(0, performance.now() - sessionStartedAt)
         : 0;
 
       const record: ScoreRecord = {
@@ -103,10 +105,9 @@ export function GameRunner({ game, onExit }: { game: GameDefinition; onExit: () 
 
       addRecord(record);
       setResult({ outcome, record, previousBest, newBest, rank });
-      session.finish();
       if (newBest) sound.cue('best');
     },
-    [addRecord, deviceClass, game, records, session, settings, sound],
+    [addRecord, deviceClass, game, records, finishSession, sessionStartedAt, settings, sound],
   );
 
   const requestExit = () => {
@@ -146,7 +147,7 @@ export function GameRunner({ game, onExit }: { game: GameDefinition; onExit: () 
             onClick={requestExit}
             className="inline-flex h-10 items-center gap-1.5 rounded-control px-2 text-sm text-muted hover:bg-surface hover:text-ink"
           >
-            <ArrowLeft size={16} aria-hidden="true" />
+            <ArrowLeft size={16} aria-hidden="true" className="shrink-0 rtl:rotate-180" />
             {t('common.back')}
           </button>
           <div className="flex items-center gap-2 text-[11px] text-muted">
@@ -185,9 +186,8 @@ export function GameRunner({ game, onExit }: { game: GameDefinition; onExit: () 
 
         {session.phase === 'ready' ? (
           <Card className="p-5">
-            <h2 className="text-base font-semibold">{t('play.ready')}</h2>
-            <p className="mt-1 text-sm text-muted">{t('play.readyBody')}</p>
-            <div className="mt-4 rounded-control bg-surface p-3.5">
+            <h2 className="text-lg font-semibold">{t(game.taglineKey)}</h2>
+            <div className="mt-3 rounded-control bg-surface p-3.5">
               <h3 className="text-xs font-semibold uppercase tracking-wider text-muted">
                 {t('common.rules')}
               </h3>
@@ -195,11 +195,11 @@ export function GameRunner({ game, onExit }: { game: GameDefinition; onExit: () 
             </div>
 
             {game.settings.length > 0 ? (
-              <div className="mt-4">
-                <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted">
+              <details className="mt-4">
+                <summary className="cursor-pointer rounded-control py-2 text-sm font-semibold text-muted">
                   {t('common.gameSettings')}
-                </h3>
-                <div className="grid gap-3 sm:grid-cols-2">
+                </summary>
+                <div className="mt-2 grid gap-3 sm:grid-cols-2">
                   {game.settings.map((setting) => (
                     <Select
                       key={setting.id}
@@ -216,11 +216,11 @@ export function GameRunner({ game, onExit }: { game: GameDefinition; onExit: () 
                     </Select>
                   ))}
                 </div>
-              </div>
+              </details>
             ) : null}
 
-            <div className="mt-5 flex flex-wrap items-center gap-2">
-              <Button variant="primary" size="lg" onClick={session.start}>
+            <div className="mt-5 flex flex-col gap-2">
+              <Button variant="primary" size="lg" className="w-full" onClick={session.start}>
                 <Play size={17} aria-hidden="true" />
                 {t('play.start')}
               </Button>
@@ -267,6 +267,8 @@ export function GameRunner({ game, onExit }: { game: GameDefinition; onExit: () 
             </div>
             <ProgressBar value={hud.progress ?? 0} label={t('play.progress')} />
             <Card className="relative mt-3 overflow-hidden p-3 sm:p-5">
+              {/* Keep physical game coordinates and lane order independent of UI direction. */}
+              <div dir="ltr" data-testid="physical-game-surface">
               {GameComponent ? (
                 <Suspense fallback={<Skeleton className="h-64 w-full" />}>
                   <GameComponent
@@ -280,6 +282,7 @@ export function GameRunner({ game, onExit }: { game: GameDefinition; onExit: () 
               ) : (
                 <p className="p-6 text-sm text-muted">{t('play.unsupportedBody')}</p>
               )}
+              </div>
             </Card>
             <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted">
               <span aria-live="polite">

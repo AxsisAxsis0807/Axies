@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { GameRuntimeProps } from '@/games/registry';
 import { settingNumber } from '@/games/registry';
+import type { InputMethod } from '@/core/types';
+import { inputMethodFromPointer } from '@/core/input/device';
 import { cn } from '@/utils/cn';
 
 function pickCells(count: number, total: number): number[] {
@@ -25,6 +27,7 @@ export default function VisualMemory({ settings, finish, setHud, sound, t }: Gam
   const [chosen, setChosen] = useState<number[]>([]);
   const [wrongCell, setWrongCell] = useState<number | null>(null);
   const [lastMiss, setLastMiss] = useState(false);
+  const inputs = useRef(new Set<InputMethod>());
   const hits = useRef(0);
   const misses = useRef(0);
   const patternTotal = useRef(0);
@@ -45,6 +48,7 @@ export default function VisualMemory({ settings, finish, setHud, sound, t }: Gam
       score: hits.current,
       unit: 'pts',
       lowerIsBetter: false,
+      inputMethod: inputs.current.size > 1 ? 'mixed' : [...inputs.current][0],
       validTrials: hits.current,
       invalidTrials: misses.current,
       metrics: [
@@ -107,9 +111,10 @@ export default function VisualMemory({ settings, finish, setHud, sound, t }: Gam
     return clearTimers;
   }, [round, cellCount, clearTimers, rounds, setHud, sound]);
 
-  const selectCell = (cell: number) => {
+  const selectCell = (cell: number, method: InputMethod) => {
     if (phase !== 'recall' || finished.current) return;
     if (chosen.includes(cell)) return;
+    inputs.current.add(method);
     if (pattern.includes(cell)) {
       const next = [...chosen, cell];
       setChosen(next);
@@ -168,7 +173,11 @@ export default function VisualMemory({ settings, finish, setHud, sound, t }: Gam
               key={cell}
               type="button"
               disabled={phase !== 'recall'}
-              onClick={() => selectCell(cell)}
+              onPointerDown={(event) => {
+                if (event.button !== 0 && event.pointerType === 'mouse') return;
+                selectCell(cell, inputMethodFromPointer(event.pointerType));
+              }}
+              onClick={(event) => { if (event.detail === 0) selectCell(cell, 'keyboard'); }}
               aria-label={`${t('game.memory.recall')} ${cell + 1}`}
               className={cn(
                 'aspect-square rounded-lg border transition-colors duration-100 disabled:cursor-default',

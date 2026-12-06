@@ -37,7 +37,7 @@ const base = {
   status: 'playable' as const,
   rankingSupported: true,
   rankProvisional: true,
-  rulesVersion: '1.0.0',
+  rulesVersion: '1.1.0',
   gameVersion: '1.0.0',
   addedAt: '2026-12-05',
 };

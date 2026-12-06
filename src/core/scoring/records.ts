@@ -5,6 +5,7 @@ import { rankForScore } from '@/core/scoring/rank';
 
 export function recordBucket(record: ScoreRecord): ScoreBucket {
   return {
+    settings: record.settings,
     gameId: record.gameId,
     inputMethod: record.inputMethod,
     difficulty: record.difficulty,
@@ -67,11 +68,33 @@ export function scoreRank(game: GameDefinition, score: number): ReturnType<typeo
   );
 }
 
+/** One independent best per condition, ordered by the most recent run in that condition. */
+export function currentBucketBests(game: GameDefinition, records: ScoreRecord[]): ScoreRecord[] {
+  const groups = new Map<string, { best: ScoreRecord; latest: number }>();
+  for (const record of records) {
+    if (record.gameId !== game.id || record.rulesVersion !== game.rulesVersion) continue;
+    if (record.unit !== game.score.unit || record.lowerIsBetter !== (game.score.direction === 'lower')) continue;
+    const key = bucketKey(recordBucket(record));
+    const group = groups.get(key);
+    if (!group) groups.set(key, { best: record, latest: record.playedAt });
+    else {
+      group.latest = Math.max(group.latest, record.playedAt);
+      group.best = bestRecord([group.best, record], record.lowerIsBetter)!;
+    }
+  }
+  return [...groups.values()].sort((a, b) => b.latest - a.latest || a.best.id.localeCompare(b.best.id)).map((group) => group.best);
+}
+
+/** Compact summaries show the best of the latest condition, never a cross-condition optimum. */
+export function latestConditionBest(game: GameDefinition, records: ScoreRecord[]): ScoreRecord | undefined {
+  return currentBucketBests(game, records)[0];
+}
+
 export function bestRankForGame(
   game: GameDefinition,
   records: ScoreRecord[],
 ): ReturnType<typeof rankForScore> {
-  const pb = personalBest(records, game.id, game.score.direction === 'lower');
+  const pb = latestConditionBest(game, records);
   return pb ? scoreRank(game, pb.score) : 'UNRANKED';
 }
 
@@ -111,7 +134,7 @@ export function filterRecords(records: ScoreRecord[], filter: GameRecordFilter):
       return false;
     if (
       typeof filter.durationSec === 'number' &&
-      Math.abs(record.durationSec - filter.durationSec) > 1
+      record.durationSec !== filter.durationSec
     )
       return false;
     if (filter.period && filter.period !== 'all') {

@@ -25,5 +25,5 @@ export default function GamePlayPage() {
     );
   }
 
-  return <GameRunner game={game} onExit={() => navigate(`/games/${game.slug}`)} />;
+  return <GameRunner key={game.id} game={game} onExit={() => navigate(`/games/${game.slug}`)} />;
 }

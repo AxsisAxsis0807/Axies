@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
 const ROUTES = [
-  { path: '/', heading: /Play\. Measure\./i },
+  { path: '/', heading: /Pick a game/i },
   { path: '/explore', heading: /Explore/i },
   { path: '/leaderboards', heading: /Individual leaderboards/i },
   { path: '/statistics', heading: /Statistics/i },
@@ -38,11 +38,19 @@ test.describe('routes', () => {
     await expect(page.getByRole('heading', { level: 1 })).toContainText(/not found/i);
   });
 
+  test('starts directly from the home library', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.getByRole('region', { name: 'General', exact: true }).getByRole('link', { name: 'Reaction Time', exact: true })).toBeVisible();
+    await page.getByRole('link', { name: 'Beat Accuracy', exact: true }).click();
+    await expect(page).toHaveURL(/\/games\/beat-accuracy\/play$/);
+    await expect(page.getByRole('button', { name: 'Start', exact: true })).toBeVisible();
+  });
+
   test('navigates from a game card to its detail page', async ({ page }) => {
     await page.goto('/explore');
-    await page.getByRole('link', { name: 'Reaction Time', exact: true }).first().click();
+    await page.getByRole('link', { name: 'Details for Reaction Time', exact: true }).first().click();
     await expect(page).toHaveURL(/\/games\/reaction-time$/);
-    await expect(page.getByRole('button', { name: 'Start measured run' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Start measured run', exact: true })).toBeVisible();
   });
 });
 

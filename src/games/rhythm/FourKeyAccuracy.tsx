@@ -3,6 +3,7 @@ import type { GameRuntimeProps } from '@/games/registry';
 import { settingNumber } from '@/games/registry';
 import { useAppData } from '@/core/storage/AppDataContext';
 import { inputMethodFromPointer, keyLabel, normalizeKeyCode } from '@/core/input/device';
+import type { InputMethod, RecordedInputMethod } from '@/core/types';
 import { roundTo } from '@/core/scoring/stats';
 import { monotonicNow, startRafLoop } from '@/core/timing/clock';
 import { useGlobalKeydown } from '@/games/shared/gameUtils';
@@ -45,6 +46,7 @@ export default function FourKeyAccuracy({ settings, finish, setHud, sound, t }: 
   const [startAt] = useState(() => monotonicNow());
   const [notes] = useState<ChartNote[]>(() => buildChart(bpm, mode === 'chords', startAt));
   const noteEls = useRef(new Map<string, HTMLDivElement>());
+  const inputs = useRef(new Set<InputMethod>());
   const hitsRef = useRef(0);
   const missedRef = useRef(0);
   const wrongPressesRef = useRef(0);
@@ -65,6 +67,7 @@ export default function FourKeyAccuracy({ settings, finish, setHud, sound, t }: 
       score: roundTo(accuracy, 1),
       unit: '%',
       lowerIsBetter: false,
+      inputMethod: inputs.current.size > 1 ? 'mixed' : ([...inputs.current][0] as RecordedInputMethod | undefined),
       validTrials: hitsRef.current,
       invalidTrials: missedRef.current + wrongPressesRef.current,
       metrics: [
@@ -105,17 +108,17 @@ export default function FourKeyAccuracy({ settings, finish, setHud, sound, t }: 
 
   const updateHud = useCallback(() => {
     setHud({
-      scoreLabel: 'HITS',
+      scoreLabel: t('game.fourkey.label'),
       scoreValue: String(hitsRef.current),
       statusKey: 'game.fourkey.label',
       detail: `${hitsRef.current}/${totalNotes}`,
       progress: hitsRef.current / totalNotes,
     });
-  }, [setHud, totalNotes]);
+  }, [setHud, totalNotes, t]);
 
   useEffect(() => {
     setHud({
-      scoreLabel: 'HITS',
+      scoreLabel: t('game.fourkey.label'),
       scoreValue: '0',
       statusKey: 'game.fourkey.hint',
       trialIndex: 0,
@@ -125,7 +128,7 @@ export default function FourKeyAccuracy({ settings, finish, setHud, sound, t }: 
     return () => {
       if (flashTimer.current !== null) window.clearTimeout(flashTimer.current);
     };
-  }, [setHud, totalNotes]);
+  }, [setHud, totalNotes, t]);
 
   const judge = useCallback(
     (lane: number, method: 'keyboard' | 'touch' | 'mouse') => {
@@ -160,7 +163,7 @@ export default function FourKeyAccuracy({ settings, finish, setHud, sound, t }: 
       if (flashTimer.current !== null) window.clearTimeout(flashTimer.current);
       flashTimer.current = window.setTimeout(() => setFlashLane(null), 100);
       updateHud();
-      void method;
+      inputs.current.add(method);
     },
     [notes, sound, updateHud],
   );

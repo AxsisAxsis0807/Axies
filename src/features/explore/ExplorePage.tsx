@@ -8,7 +8,7 @@ import type { CategoryId, DeviceClass, Difficulty, InputMethod } from '@/core/ty
 import { categoryNameKey, deviceKey, difficultyKey, inputKey } from '@/core/i18n/labels';
 import { GAME_CATALOG } from '@/games/registry';
 import { usePageMeta } from '@/hooks/usePageMeta';
-import { GameCard } from '@/components/games/GameCard';
+import { QuickGameCard } from '@/components/games/QuickGameCard';
 import { Button } from '@/components/ui/Button';
 import { EmptyState, Select } from '@/components/ui/primitives';
 import { PageHeader } from '@/components/ui/PageHeader';
@@ -125,13 +125,15 @@ export default function ExplorePage() {
             type="search"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder={t('explore.searchPlaceholder')}
-            aria-label={t('explore.searchLabel')}
+            placeholder={t('library.search')}
+            aria-label={t('library.search')}
             className="h-12 w-full rounded-control border border-line bg-bg pl-10 pr-3 text-sm text-ink placeholder:text-muted focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           />
         </div>
 
-        <div className="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <details className="mt-3">
+          <summary className="cursor-pointer rounded-control py-2 text-sm font-medium text-ink">{t('library.advanced')}</summary>
+          <div className="mt-2 grid grid-cols-2 gap-3 lg:grid-cols-4">
           <Select id="filter-category" label={t('explore.category')} value={category} onChange={(event) => setCategory(event.target.value as CategoryId | typeof ALL)}>
             <option value={ALL}>{t('common.all')}</option>
             {CATEGORY_IDS.map((item) => (
@@ -195,6 +197,8 @@ export default function ExplorePage() {
           </div>
         </div>
 
+        </details>
+
         <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
           <span className="inline-flex items-center gap-1.5">
             <SlidersHorizontal size={13} aria-hidden="true" />
@@ -211,10 +215,19 @@ export default function ExplorePage() {
 
       <div className="mt-5">
         {filtered.length > 0 ? (
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-            {filtered.map((game) => (
-              <GameCard key={game.id} game={game} />
-            ))}
+          <div className="space-y-6">
+            {CATEGORY_IDS.map((item) => {
+              const games = filtered.filter((game) => game.category === item);
+              if (games.length === 0) return null;
+              return (
+                <section key={item} aria-labelledby={`explore-${item}`}>
+                  <h2 id={`explore-${item}`} className="mb-2 text-lg font-semibold">{t(categoryNameKey(item))}</h2>
+                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+                    {games.map((game) => <QuickGameCard key={game.id} game={game} />)}
+                  </div>
+                </section>
+              );
+            })}
           </div>
         ) : (
           <EmptyState

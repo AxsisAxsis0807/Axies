@@ -43,7 +43,7 @@ export function startRafLoop(fn: (now: number) => void): () => void {
   const tick = (now: number) => {
     if (stopped) return;
     fn(now);
-    frame = requestAnimationFrame(tick);
+    if (!stopped) frame = requestAnimationFrame(tick);
   };
   frame = requestAnimationFrame(tick);
   return () => {

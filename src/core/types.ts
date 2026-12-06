@@ -16,7 +16,7 @@ export type CategoryId = (typeof CATEGORY_IDS)[number];
 
 export const INPUT_METHODS = ['touch', 'mouse', 'keyboard', 'gamepad'] as const;
 export type InputMethod = (typeof INPUT_METHODS)[number];
-export type RecordedInputMethod = InputMethod | 'unknown';
+export type RecordedInputMethod = InputMethod | 'unknown' | 'mixed';
 
 export const DEVICE_CLASSES = ['mobile', 'tablet', 'desktop'] as const;
 export type DeviceClass = (typeof DEVICE_CLASSES)[number];
@@ -63,7 +63,7 @@ export interface GameOutcome {
   validTrials: number;
   invalidTrials: number;
   metrics: MetricItem[];
-  inputMethod?: InputMethod;
+  inputMethod?: RecordedInputMethod;
   notes?: string[];
   /** Free-form numeric data kept for future analysis. */
   detail?: Record<string, number>;
@@ -104,6 +104,7 @@ export interface ScoreRecord {
 }
 
 export interface ScoreBucket {
+  settings?: GameSettings;
   gameId: string;
   inputMethod: RecordedInputMethod;
   difficulty: Difficulty;
@@ -118,6 +119,7 @@ export function bucketKey(bucket: ScoreBucket): string {
     bucket.difficulty,
     bucket.durationSec,
     bucket.rulesVersion,
+    JSON.stringify(Object.entries(bucket.settings ?? {}).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0)),
   ].join('|');
 }
 

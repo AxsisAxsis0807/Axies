@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { LANGUAGE_PREFERENCES } from '@/core/i18n/localeConfig';
 import {
   SCHEMA_VERSION,
   createInitialState,
@@ -6,7 +7,7 @@ import {
   sanitizeSettings,
   sanitizeState,
 } from '@/core/storage/schema';
-import { buildExport, parseImport } from '@/core/storage/storage';
+import { buildExport, parseImport, writeBackup, BACKUP_KEY, readBackup, STORAGE_KEY, RECOVERY_KEY, loadState, persistState, replacePrimaryAfterRecovery, removeStoredState, getRecoveryRaw } from '@/core/storage/storage';
 
 const validRecord = {
   id: 'r1',
@@ -30,6 +31,12 @@ const validRecord = {
 };
 
 describe('sanitizeSettings', () => {
+  it('preserves existing manual and system language choices', () => {
+    for (const language of LANGUAGE_PREFERENCES) {
+      expect(sanitizeSettings({ language }).language).toBe(language);
+    }
+    expect(sanitizeSettings({ language: 'xx-ZZ' }).language).toBe('system');
+  });
   it('fills defaults and clamps volume', () => {
     const settings = sanitizeSettings({ volume: 4, theme: 'neon', language: 'xx' });
     expect(settings.volume).toBe(1);
@@ -104,5 +111,85 @@ describe('import and export', () => {
     expect(parseImport(JSON.stringify(state))).not.toBeNull();
     expect(parseImport('{')).toBeNull();
     expect(parseImport(JSON.stringify({ schemaVersion: 1, records: 'nope' }))).toBeNull();
+  });
+});
+
+describe('strict import and metric safety', () => {
+  it('rejects partially corrupt or future-version exports rather than dropping records', () => {
+    const state = createInitialState();
+    expect(parseImport(JSON.stringify({ ...state, records: [validRecord, { score: 'bad' }] }))).toBeNull();
+    expect(parseImport(JSON.stringify({ ...state, schemaVersion: SCHEMA_VERSION + 1 }))).toBeNull();
+    expect(parseImport(JSON.stringify({ ...state, favorites: ['reaction', 3] }))).toBeNull();
+  });
+  it('does not accept inherited metric labels', () => {
+    expect(sanitizeRecord({ ...validRecord, metrics: [{ key: 'x', labelKey: 'toString', value: 1 }] })?.metrics).toEqual([]);
+  });
+});
+
+describe('backup write verification', () => {
+  it('does not report a backup if its write fails', () => {
+    const original = Storage.prototype.setItem;
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (this: Storage, key: string, value: string) {
+      if (key === BACKUP_KEY) throw new DOMException('Quota', 'QuotaExceededError');
+      return original.call(this, key, value);
+    });
+    expect(writeBackup(createInitialState())).toBe(false);
+    expect(readBackup()).toBeNull();
+  });
+  it('can round-trip a valid backup', () => {
+    const state = createInitialState();
+    expect(writeBackup(state)).toBe(true);
+    expect(readBackup()).toEqual(state);
+  });
+});
+
+describe('lossless primary recovery', () => {
+  for (const raw of ['{broken', '{"schemaVersion":999,"records":[],"favorites":[]}', '{"schemaVersion":1,"records":[null],"favorites":[]}']) {
+    it('does not silently overwrite invalid or newer primary data: ' + raw, () => {
+      localStorage.setItem(STORAGE_KEY, raw);
+      expect(loadState()).toMatchObject({ storageOk: false, recoveryRequired: true });
+      expect(persistState(createInitialState()).ok).toBe(false);
+      expect(localStorage.getItem(STORAGE_KEY)).toBe(raw);
+      expect(getRecoveryRaw()).toBe(raw);
+    });
+  }
+  it('loads a valid backup without overwriting a broken primary', () => {
+    const backup = createInitialState();
+    expect(writeBackup(backup)).toBe(true);
+    localStorage.setItem(STORAGE_KEY, '{broken');
+    expect(loadState()).toMatchObject({ state: backup, recoveredFromBackup: true, storageOk: false });
+    expect(localStorage.getItem(STORAGE_KEY)).toBe('{broken');
+    expect(replacePrimaryAfterRecovery(backup).ok).toBe(true);
+    expect(localStorage.getItem(RECOVERY_KEY)).toBe('{broken');
+    expect(loadState().state).toEqual(backup);
+  });
+  it('refuses recovery if the original cannot be archived', () => {
+    localStorage.setItem(STORAGE_KEY, '{broken');
+    const original = Storage.prototype.setItem;
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (this: Storage, key: string, value: string) {
+      if (key === RECOVERY_KEY) throw new DOMException('Quota', 'QuotaExceededError');
+      return original.call(this, key, value);
+    });
+    expect(replacePrimaryAfterRecovery(createInitialState()).ok).toBe(false);
+    expect(localStorage.getItem(STORAGE_KEY)).toBe('{broken');
+  });
+  it('refuses to replace an unrelated recovery archive', () => {
+    localStorage.setItem(STORAGE_KEY, '{broken');
+    localStorage.setItem(RECOVERY_KEY, 'previous original');
+    expect(replacePrimaryAfterRecovery(createInitialState()).ok).toBe(false);
+    expect(localStorage.getItem(STORAGE_KEY)).toBe('{broken');
+    expect(localStorage.getItem(RECOVERY_KEY)).toBe('previous original');
+  });
+  it('reports failed deletion without deleting the primary first', () => {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(createInitialState()));
+    const raw = localStorage.getItem(STORAGE_KEY);
+    vi.spyOn(Storage.prototype, 'removeItem').mockImplementation(() => { throw Error('blocked'); });
+    expect(removeStoredState()).toBe(false);
+    expect(localStorage.getItem(STORAGE_KEY)).toBe(raw);
+  });
+  it('rejects duplicate record IDs and incorrect export envelopes', () => {
+    const state = createInitialState();
+    expect(parseImport(JSON.stringify({ ...state, records: [validRecord, validRecord] }))).toBeNull();
+    expect(parseImport(JSON.stringify({ ...buildExport(state), app: 'other' }))).toBeNull();
   });
 });

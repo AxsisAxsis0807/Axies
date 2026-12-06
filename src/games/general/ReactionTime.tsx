@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { GameRuntimeProps } from '@/games/registry';
 import { settingNumber } from '@/games/registry';
 import type { InputMethod } from '@/core/types';
-import { inputMethodFromPointer } from '@/core/input/device';
+import { inputMethodFromPointer, InputTracker } from '@/core/input/device';
 import { mean, stdDev } from '@/core/scoring/stats';
 import { monotonicNow } from '@/core/timing/clock';
 import { useGlobalKeydown } from '@/games/shared/gameUtils';
@@ -24,7 +24,7 @@ export default function ReactionTime({ settings, finish, setHud, sound, t }: Gam
   const timer = useRef<number | null>(null);
   const noticeTimer = useRef<number | null>(null);
   const finished = useRef(false);
-  const lastInput = useRef<InputMethod | undefined>(undefined);
+  const inputs = useRef(new InputTracker());
 
   const clearTimer = useCallback(() => {
     if (timer.current !== null) {
@@ -50,7 +50,7 @@ export default function ReactionTime({ settings, finish, setHud, sound, t }: Gam
       lowerIsBetter: true,
       validTrials: values.length,
       invalidTrials: invalid.current,
-      inputMethod: lastInput.current,
+      inputMethod: inputs.current.primary(),
       metrics: [
         { key: 'average', labelKey: 'result.average', value: mean(values), unit: 'ms' },
         { key: 'best', labelKey: 'result.best', value: Math.min(...values), unit: 'ms' },
@@ -98,7 +98,7 @@ export default function ReactionTime({ settings, finish, setHud, sound, t }: Gam
   const handleInput = useCallback(
     (method: InputMethod) => {
       if (finished.current) return;
-      lastInput.current = method;
+      inputs.current.add(method);
       if (stage !== 'go' || greenAt.current === null) {
         invalid.current += 1;
         sound.miss();

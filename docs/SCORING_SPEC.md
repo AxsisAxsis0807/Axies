@@ -139,3 +139,6 @@ Metrics exist to explain a run, never to replace the primary score: averages, be
 ## 8. Versioning
 
 Bump `rulesVersion` when any of these change: timing rules, accepted inputs, invalid-response bounds, trial counts that affect the score, scoring formula. Existing records keep their old rules version and remain in their original bucket. Bump `gameVersion` for presentation or non-scoring changes.
+
+## 9. Repair revision 1.1.0
+Beat Accuracy now uses mean absolute error as originally specified. Input attribution records mixed methods separately. Start Reaction lower bound matches the stated 120 ms. Historical values are not recalculated. Four-Key stray-input penalty and Beat minimum hit coverage remain specification questions; no new scoring formula has been approved or introduced.

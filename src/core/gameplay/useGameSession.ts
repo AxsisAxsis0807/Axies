@@ -17,7 +17,7 @@ export interface GameSession {
   invalidReason: InvalidReason | null;
   sessionStartedAt: number | null;
   start: () => void;
-  finish: () => void;
+  finish: () => boolean;
   abort: () => void;
   fail: () => void;
   reset: () => void;
@@ -37,7 +37,10 @@ export function useGameSession(): GameSession {
   const [sessionStartedAt, setSessionStartedAt] = useState<number | null>(null);
   const timers = useRef<number[]>([]);
   const phaseRef = useRef<SessionPhase>('ready');
-  phaseRef.current = phase;
+  const transition = useCallback((next: SessionPhase) => {
+    phaseRef.current = next;
+    setPhase(next);
+  }, []);
 
   const clearTimers = useCallback(() => {
     timers.current.forEach((id) => window.clearTimeout(id));
@@ -46,17 +49,17 @@ export function useGameSession(): GameSession {
 
   const reset = useCallback(() => {
     clearTimers();
-    setPhase('ready');
+    transition('ready');
     setCountdown(COUNTDOWN_FROM);
     setInvalidReason(null);
     setSessionStartedAt(null);
-  }, [clearTimers]);
+  }, [clearTimers, transition]);
 
   const start = useCallback(() => {
     clearTimers();
     setInvalidReason(null);
     setSessionStartedAt(null);
-    setPhase('countdown');
+    transition('countdown');
     setCountdown(COUNTDOWN_FROM);
 
     const step = (remaining: number) => {
@@ -67,37 +70,44 @@ export function useGameSession(): GameSession {
         } else {
           setCountdown(0);
           setSessionStartedAt(performance.now());
-          setPhase('playing');
+          transition('playing');
         }
       }, COUNTDOWN_STEP_MS);
       timers.current.push(id);
     };
     step(COUNTDOWN_FROM);
-  }, [clearTimers]);
+  }, [clearTimers, transition]);
 
   const finish = useCallback(() => {
-    if (phaseRef.current !== 'playing') return;
+    if (phaseRef.current !== 'playing') return false;
+    if (document.visibilityState === 'hidden') {
+      clearTimers();
+      setInvalidReason('background');
+      transition('invalid');
+      return false;
+    }
     clearTimers();
-    setPhase('result');
-  }, [clearTimers]);
+    transition('result');
+    return true;
+  }, [clearTimers, transition]);
 
   const abort = useCallback(() => {
     clearTimers();
     setInvalidReason(null);
-    setPhase('cancelled');
-  }, [clearTimers]);
+    transition('cancelled');
+  }, [clearTimers, transition]);
 
   const fail = useCallback(() => {
     clearTimers();
-    setPhase('error');
-  }, [clearTimers]);
+    transition('error');
+  }, [clearTimers, transition]);
 
   useEffect(() => {
     const invalidate = (reason: InvalidReason) => {
       if (phaseRef.current !== 'playing' && phaseRef.current !== 'countdown') return;
       clearTimers();
       setInvalidReason(reason);
-      setPhase('invalid');
+      transition('invalid');
     };
     const onVisibility = () => {
       if (document.visibilityState === 'hidden') invalidate('background');
@@ -118,7 +128,7 @@ export function useGameSession(): GameSession {
       window.removeEventListener('blur', onBlur);
       window.removeEventListener('beforeunload', onBeforeUnload);
     };
-  }, [clearTimers]);
+  }, [clearTimers, transition]);
 
   // Always release pending timers when the runner unmounts.
   useEffect(() => clearTimers, [clearTimers]);

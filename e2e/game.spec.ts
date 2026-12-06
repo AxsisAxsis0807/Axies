@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 test('completes a Reaction Time run and records the score', async ({ page }) => {
   await page.goto('/games/reaction-time');
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Reaction Time');
-  await page.getByRole('button', { name: 'Start measured run' }).click();
+  await page.getByRole('link', { name: 'Start measured run', exact: true }).click();
 
   await expect(page).toHaveURL(/\/games\/reaction-time\/play$/);
   await page.getByRole('button', { name: 'Start', exact: true }).click();
@@ -11,10 +11,17 @@ test('completes a Reaction Time run and records the score', async ({ page }) => 
   for (let trial = 0; trial < 5; trial += 1) {
     const tapButton = page.getByRole('button', { name: 'Tap now.' });
     await expect(tapButton).toBeVisible({ timeout: 15_000 });
+    // Exercise a valid reaction, not the game's intentional <120ms rejection path.
+    await page.waitForTimeout(200);
     await tapButton.click();
+    if (trial < 4) {
+      await expect(page.getByRole('button', { name: 'Wait for green — do not tap early.' })).toBeVisible();
+    }
   }
 
-  await expect(page.getByText('Result', { exact: true })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText('Run complete', { exact: true })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole('heading', { level: 1, name: 'Reaction Time', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Run again', exact: true })).toBeVisible();
   await expect(page.getByText('New personal best')).toBeVisible();
   await expect(page.getByText('Valid trials')).toBeVisible();
 
@@ -46,4 +53,20 @@ test('aborts an active run without saving', async ({ page }) => {
   await expect(page).toHaveURL(/\/games\/tap-speed$/);
   const stored = await page.evaluate(() => localStorage.getItem('axies.state.v1'));
   expect(stored === null || !stored.includes('tapspeed')).toBe(true);
+});
+
+test('Tap Speed ends at the selected duration and records mixed input', async ({ page }) => {
+  await page.goto('/games/tap-speed/play');
+  await page.locator('details summary').click();
+  await page.locator('#setting-duration').selectOption('5');
+  await page.getByRole('button', { name: 'Start', exact: true }).click();
+  const panel = page.getByRole('button', { name: 'Tap here or press Space.' });
+  await expect(panel).toBeVisible({ timeout: 10000 });
+  await panel.click();
+  await page.keyboard.press('Space');
+  await expect(page.getByText('Run complete', { exact: true })).toBeVisible({ timeout: 10000 });
+  const records = await page.evaluate(() => JSON.parse(localStorage.getItem('axies.state.v1') ?? '{}').records ?? []);
+  expect(records).toHaveLength(1);
+  expect(records[0]).toMatchObject({ gameId: 'tapspeed', inputMethod: 'mixed', durationSec: 5, validTrials: 2, rulesVersion: '1.1.0' });
+  expect(records[0].sessionMs).toBeLessThan(9000);
 });

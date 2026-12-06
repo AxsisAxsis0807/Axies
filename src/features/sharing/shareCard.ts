@@ -10,6 +10,7 @@ export interface ShareCardData {
   dateText: string;
   tagline: string;
   accent: string;
+  direction?: 'ltr' | 'rtl';
 }
 
 const SIZES: Record<CardRatio, { width: number; height: number }> = {
@@ -38,6 +39,8 @@ function roundRect(
 function drawCard(ctx: CanvasRenderingContext2D, data: ShareCardData, ratio: CardRatio) {
   const { width, height } = SIZES[ratio];
   ctx.clearRect(0, 0, width, height);
+  ctx.direction = data.direction ?? 'ltr';
+  ctx.textAlign = 'left';
 
   // Background
   ctx.fillStyle = '#0B0E15';
@@ -78,15 +81,16 @@ function drawCard(ctx: CanvasRenderingContext2D, data: ShareCardData, ratio: Car
   const gameY = Math.round(height * (ratio === 'portrait' ? 0.3 : 0.26));
   ctx.fillStyle = data.accent;
   ctx.font = `600 ${Math.round(width * 0.018)}px system-ui, -apple-system, sans-serif`;
-  ctx.fillText(data.gameName.toUpperCase(), pad, gameY);
+  ctx.fillText(data.gameName, pad, gameY, width - 2 * pad);
 
   // Score
   const scoreSize = Math.round(Math.min(width, height) * (ratio === 'portrait' ? 0.16 : 0.18));
   ctx.fillStyle = '#F0F3FA';
   ctx.font = `800 ${scoreSize}px system-ui, -apple-system, sans-serif`;
   ctx.textBaseline = 'alphabetic';
-  ctx.fillText(data.scoreText, pad, gameY + scoreSize * 1.02);
-  const scoreWidth = ctx.measureText(data.scoreText).width;
+  const scoreMax = (width - 2 * pad) * 0.78;
+  ctx.fillText(data.scoreText, pad, gameY + scoreSize * 1.02, scoreMax);
+  const scoreWidth = Math.min(scoreMax, ctx.measureText(data.scoreText).width);
 
   ctx.fillStyle = '#9BA8BE';
   ctx.font = `600 ${Math.round(width * 0.022)}px system-ui, -apple-system, sans-serif`;
@@ -113,20 +117,20 @@ function drawCard(ctx: CanvasRenderingContext2D, data: ShareCardData, ratio: Car
   ctx.fillStyle = data.accent;
   ctx.font = `700 ${Math.round(pillH * 0.38)}px system-ui, -apple-system, sans-serif`;
   ctx.textBaseline = 'middle';
-  ctx.fillText(data.rankText, pad + pillH * 0.5, pillY + pillH / 2);
+  ctx.fillText(data.rankText, pad + pillH * 0.5, pillY + pillH / 2, pillW - pillH);
 
   // Personal best + conditions
   const metaY = pillY + pillH + Math.round(height * 0.07);
   ctx.fillStyle = '#9BA8BE';
   ctx.font = `500 ${Math.round(width * 0.016)}px system-ui, -apple-system, sans-serif`;
-  ctx.fillText(data.pbText, pad, metaY);
-  ctx.fillText(data.inputText, pad, metaY + Math.round(height * 0.035));
-  ctx.fillText(data.dateText, pad, metaY + Math.round(height * 0.07));
+  ctx.fillText(data.pbText, pad, metaY, width - 2 * pad);
+  ctx.fillText(data.inputText, pad, metaY + Math.round(height * 0.035), width - 2 * pad);
+  ctx.fillText(data.dateText, pad, metaY + Math.round(height * 0.07), width - 2 * pad);
 
   // Footer
   ctx.fillStyle = '#6B7890';
   ctx.font = `500 ${Math.round(width * 0.013)}px system-ui, -apple-system, sans-serif`;
-  ctx.fillText('PLAY. MEASURE. MASTER.', pad, height - pad);
+  ctx.fillText(data.tagline, pad, height - pad, width * 0.65);
   ctx.textAlign = 'right';
   ctx.fillText('AXIES', width - pad, height - pad);
   ctx.textAlign = 'left';

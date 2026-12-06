@@ -3,8 +3,8 @@ import { ArrowRight } from 'lucide-react';
 import type { GameDefinition } from '@/games/registry';
 import { useAppData } from '@/core/storage/AppDataContext';
 import { useI18n } from '@/core/i18n';
-import { categoryNameKey, inputKey, rankKey } from '@/core/i18n/labels';
-import { personalBest, scoreRank } from '@/core/scoring/records';
+import { categoryNameKey, inputKey, rankKey, recordConditionLabel } from '@/core/i18n/labels';
+import { latestConditionBest, scoreRank } from '@/core/scoring/records';
 import { formatDurationSeconds, formatScore } from '@/core/scoring/stats';
 import { Badge } from '@/components/ui/primitives';
 import { GameArt } from '@/components/games/GameArt';
@@ -13,8 +13,7 @@ import { FavoriteButton } from '@/components/games/FavoriteButton';
 export function GameCard({ game }: { game: GameDefinition }) {
   const { t } = useI18n();
   const { records } = useAppData();
-  const lower = game.score.direction === 'lower';
-  const pb = personalBest(records, game.id, lower);
+  const pb = latestConditionBest(game, records);
   const rank = pb ? scoreRank(game, pb.score) : 'UNRANKED';
   const name = t(game.nameKey);
   const detailPath = `/games/${game.slug}`;
@@ -53,6 +52,7 @@ export function GameCard({ game }: { game: GameDefinition }) {
             <div className="truncate font-medium tabular text-ink">
               {pb ? formatScore(pb.score, pb.unit) : t('card.noPb')}
             </div>
+            {pb ? <div className="mt-1 break-words text-[10px] text-muted">{recordConditionLabel(game, pb, t)}</div> : null}
           </div>
           <Badge tone={rank === 'UNRANKED' ? 'neutral' : 'accent'} title={t('game.provisionalRank')}>
             {t(rankKey(rank))}

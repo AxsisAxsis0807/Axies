@@ -97,6 +97,13 @@ export const en = {
     'AXIES measures your performance on browser-based tests. It cannot correct for device or browser input latency.',
   'footer.repo': 'Repository',
 
+  'library.title': 'Pick a game',
+  'library.subtitle': 'Choose a game and start playing.',
+  'library.search': 'Search games',
+  'library.details': 'Details',
+  'library.detailsFor': 'Details for {name}',
+  'library.advanced': 'More filters',
+
   'home.heroEyebrow': 'THE GAMER SKILL LAB',
   'home.heroTitle1': 'Play. Measure.',
   'home.heroTitle2': 'Master.',
@@ -488,7 +495,7 @@ export const en = {
     'All artwork, icons, copy and game rules on AXIES are original. No third-party game assets, audio or code are copied. External library licences apply to their packages only.',
   'about.statusTitle': 'Current status',
   'about.statusBody':
-    'This is the initial foundation release: twelve playable tests, local records, provisional ranks and English/Japanese interfaces. Accounts, global rankings and advertising are intentionally not implemented.',
+    'This is the initial foundation release: twelve playable tests, local records, provisional ranks and multilingual interfaces. Accounts, global rankings and advertising are intentionally not implemented.',
   'about.repoLabel': 'View the repository',
 
   'category.GENERAL.name': 'General',
