@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   bestInBucket,
+  recordBucket,
   bestPerUser,
   filterRecords,
   personalBest,
@@ -104,5 +105,18 @@ describe('bestPerUser', () => {
   it('returns a single best row when records exist', () => {
     expect(bestPerUser([], true)).toEqual([]);
     expect(bestPerUser([record({ score: 300 }), record({ score: 200 })], true)).toHaveLength(1);
+  });
+});
+
+describe('score-affecting settings isolation', () => {
+  it('separates different settings and accepts equivalent key order', () => {
+    const base = record({ settings: { bpm: '120', rounds: '16' }, score: 80 });
+    const other = record({ settings: { bpm: '100', rounds: '16' }, score: 1 });
+    const reversed = record({ settings: { rounds: '16', bpm: '120' }, score: 70 });
+    expect(bestInBucket([base, other, reversed], recordBucket(base), true)?.score).toBe(70);
+    expect(bestInBucket([base], recordBucket(record()), true)).toBeUndefined();
+  });
+  it('does not merge adjacent duration buckets', () => {
+    expect(filterRecords([record({ durationSec: 19 }), record({ durationSec: 20 })], { gameId: 'reaction', durationSec: 20 })).toHaveLength(1);
   });
 });

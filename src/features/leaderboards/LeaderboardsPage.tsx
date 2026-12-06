@@ -7,9 +7,9 @@ import { DIFFICULTIES } from '@/core/types';
 import type { Difficulty, ScoreRecord } from '@/core/types';
 import { difficultyKey, inputKey, rankKey } from '@/core/i18n/labels';
 import { GAME_CATALOG, getGameBySlug } from '@/games/registry';
-import { filterRecords, scoreRank } from '@/core/scoring/records';
+import { filterRecords, scoreRank, recordBucket } from '@/core/scoring/records';
 import { formatScore } from '@/core/scoring/stats';
-import { isBetter } from '@/core/types';
+import { isBetter, bucketKey } from '@/core/types';
 import { usePageMeta } from '@/hooks/usePageMeta';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { Badge, Card, EmptyState, Select } from '@/components/ui/primitives';
@@ -71,15 +71,13 @@ export default function LeaderboardsPage() {
     });
     const buckets = new Map<string, ScoreRecord>();
     for (const record of filtered) {
-      const key = `${record.inputMethod}|${record.difficulty}|${record.durationSec}|${record.rulesVersion}`;
+      const key = bucketKey(recordBucket(record));
       const existing = buckets.get(key);
       if (!existing || isBetter(record.score, existing.score, game.score.direction === 'lower')) {
         buckets.set(key, record);
       }
     }
-    return [...buckets.values()].sort((a, b) =>
-      game.score.direction === 'lower' ? a.score - b.score : b.score - a.score,
-    );
+    return [...buckets.values()].sort((a, b) => bucketKey(recordBucket(a)).localeCompare(bucketKey(recordBucket(b))));
   }, [difficulty, duration, game, gameId, inputMethod, period, records, rulesVersion]);
 
   if (!game) {
@@ -225,11 +223,11 @@ export default function LeaderboardsPage() {
                     </tr>
                   </thead>
                   <tbody>
-                    {rows.map((record, index) => (
+                    {rows.map((record) => (
                       <tr key={record.id} className="border-t border-line">
                         <td className="px-4 py-3">
                           <span className="inline-flex h-6 w-6 items-center justify-center rounded-md bg-surface text-xs font-semibold tabular">
-                            {index + 1}
+                            {1}
                           </span>
                         </td>
                         <td className="px-2 py-3">{t(inputKey(record.inputMethod))}</td>

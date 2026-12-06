@@ -1,5 +1,5 @@
 import type { AppState } from '@/core/storage/schema';
-import { createInitialState, migrateState, sanitizeState } from '@/core/storage/schema';
+import { createInitialState, migrateState, sanitizeState, SCHEMA_VERSION, MAX_RECORDS, sanitizeRecord } from '@/core/storage/schema';
 
 export const STORAGE_KEY = 'axies.state.v1';
 export const BACKUP_KEY = 'axies.state.backup';
@@ -80,13 +80,15 @@ export function readBackup(): AppState | null {
   }
 }
 
-export function writeBackup(state: AppState): void {
+export function writeBackup(state: AppState): boolean {
   const storage = getStorage();
-  if (!storage) return;
+  if (!storage) return false;
   try {
-    storage.setItem(BACKUP_KEY, JSON.stringify(state));
+    const serialized = JSON.stringify(state);
+    storage.setItem(BACKUP_KEY, serialized);
+    return storage.getItem(BACKUP_KEY) === serialized;
   } catch {
-    // Backup is best effort; the validated import still proceeds.
+    return false;
   }
 }
 
@@ -118,7 +120,10 @@ export function buildExport(state: AppState): ExportPayload {
 }
 
 /** Parses and fully validates an imported file. Returns null when anything is invalid. */
+export const MAX_IMPORT_BYTES = 8 * 1024 * 1024;
+
 export function parseImport(text: string): AppState | null {
+  if (text.length > MAX_IMPORT_BYTES || new TextEncoder().encode(text).byteLength > MAX_IMPORT_BYTES) return null;
   try {
     const parsed: unknown = JSON.parse(text);
     if (typeof parsed !== 'object' || parsed === null) return null;
@@ -127,7 +132,19 @@ export function parseImport(text: string): AppState | null {
     if (typeof candidate !== 'object' || candidate === null) return null;
     const shape = candidate as Record<string, unknown>;
     if (!Array.isArray(shape.records) || !Array.isArray(shape.favorites)) return null;
-    return sanitizeState(candidate);
+    if (shape.schemaVersion !== SCHEMA_VERSION || shape.records.length > MAX_RECORDS) return null;
+    if (shape.records.some((item) => !sanitizeRecord(item))) return null;
+    const clean = sanitizeState(candidate);
+    // Compare JSON values independent of object key order; do not silently drop or rewrite imported data.
+    const canonical = (value: unknown): string => {
+      if (Array.isArray(value)) return '[' + value.map(canonical).join(',') + ']';
+      if (value !== null && typeof value === 'object') return '{' + Object.entries(value).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0).map(([key, item]) => JSON.stringify(key) + ':' + canonical(item)).join(',') + '}';
+      return JSON.stringify(value) ?? 'null';
+    };
+    // Record ordering is normalized, but every record and all other fields must survive intact.
+    const sorted = [...shape.records].sort((a, b) => (a as { playedAt: number }).playedAt - (b as { playedAt: number }).playedAt);
+    if (canonical({ ...shape, records: sorted }) !== canonical(clean)) return null;
+    return clean;
   } catch {
     return null;
   }

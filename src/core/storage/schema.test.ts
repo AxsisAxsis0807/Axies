@@ -113,3 +113,15 @@ describe('import and export', () => {
     expect(parseImport(JSON.stringify({ schemaVersion: 1, records: 'nope' }))).toBeNull();
   });
 });
+
+describe('strict import and metric safety', () => {
+  it('rejects partially corrupt or future-version exports rather than dropping records', () => {
+    const state = createInitialState();
+    expect(parseImport(JSON.stringify({ ...state, records: [validRecord, { score: 'bad' }] }))).toBeNull();
+    expect(parseImport(JSON.stringify({ ...state, schemaVersion: SCHEMA_VERSION + 1 }))).toBeNull();
+    expect(parseImport(JSON.stringify({ ...state, favorites: ['reaction', 3] }))).toBeNull();
+  });
+  it('does not accept inherited metric labels', () => {
+    expect(sanitizeRecord({ ...validRecord, metrics: [{ key: 'x', labelKey: 'toString', value: 1 }] })?.metrics).toEqual([]);
+  });
+});

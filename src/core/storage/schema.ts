@@ -166,7 +166,7 @@ function sanitizeMetrics(raw: unknown): MetricItem[] {
     const value = asFiniteNumber(item.value);
     if (value === null) continue;
     if (typeof item.key !== 'string' || item.key.length > 60) continue;
-    if (typeof item.labelKey !== 'string' || !(item.labelKey in en)) continue;
+    if (typeof item.labelKey !== 'string' || !Object.prototype.hasOwnProperty.call(en, item.labelKey)) continue;
     const unit = typeof item.unit === 'string' && METRIC_UNITS.has(item.unit) ? item.unit : undefined;
     metrics.push({
       key: item.key,
@@ -194,6 +194,7 @@ export function sanitizeRecord(raw: unknown): ScoreRecord | null {
     'keyboard',
     'gamepad',
     'unknown',
+    'mixed',
   ] as const)
     ? raw.inputMethod
     : 'unknown';

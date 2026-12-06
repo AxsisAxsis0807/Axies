@@ -170,16 +170,20 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
   const importData = useCallback((text: string) => {
     const next = parseImport(text);
     if (!next) return false;
-    writeBackup(state);
+    if (!writeBackup(state)) return false;
     setBackupAvailable(true);
-    setState({ ...next, updatedAt: Date.now() });
+    const replacement = { ...next, updatedAt: Date.now() };
+    if (!persistState(replacement).ok) return false;
+    setState(replacement);
     return true;
   }, [state]);
 
   const restoreBackup = useCallback(() => {
     const backup = readBackup();
     if (!backup) return false;
-    setState({ ...backup, updatedAt: Date.now() });
+    const replacement = { ...backup, updatedAt: Date.now() };
+    if (!persistState(replacement).ok) return false;
+    setState(replacement);
     return true;
   }, []);
 

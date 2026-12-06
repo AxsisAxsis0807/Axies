@@ -5,6 +5,7 @@ import { rankForScore } from '@/core/scoring/rank';
 
 export function recordBucket(record: ScoreRecord): ScoreBucket {
   return {
+    settings: record.settings,
     gameId: record.gameId,
     inputMethod: record.inputMethod,
     difficulty: record.difficulty,
@@ -111,7 +112,7 @@ export function filterRecords(records: ScoreRecord[], filter: GameRecordFilter):
       return false;
     if (
       typeof filter.durationSec === 'number' &&
-      Math.abs(record.durationSec - filter.durationSec) > 1
+      record.durationSec !== filter.durationSec
     )
       return false;
     if (filter.period && filter.period !== 'all') {

@@ -73,3 +73,8 @@ export function formatDurationSeconds(seconds: number): string {
   const rest = Math.round(seconds % 60);
   return rest === 0 ? `${minutes}m` : `${minutes}m ${rest}s`;
 }
+
+/** Mean absolute timing error; signed offsets must never cancel. */
+export function meanAbsoluteError(values: number[]): number {
+  return mean(values.map(Math.abs));
+}

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { GameRuntimeProps } from '@/games/registry';
 import { settingNumber } from '@/games/registry';
 import { inputMethodFromPointer } from '@/core/input/device';
-import { mean, stdDev } from '@/core/scoring/stats';
+import { meanAbsoluteError, stdDev } from '@/core/scoring/stats';
 import { monotonicNow, startRafLoop } from '@/core/timing/clock';
 import type { InputMethod } from '@/core/types';
 import { useGlobalKeydown } from '@/games/shared/gameUtils';
@@ -36,7 +36,7 @@ export default function BeatAccuracy({ settings, finish, setHud, sound, t }: Gam
     if (finishedRef.current) return;
     finishedRef.current = true;
     const values = errorsRef.current;
-    const score = values.length > 0 ? Math.round(mean(values)) : 1000;
+    const score = values.length > 0 ? Math.round(meanAbsoluteError(values)) : 1000;
     finish({
       score,
       unit: 'ms',
@@ -48,7 +48,7 @@ export default function BeatAccuracy({ settings, finish, setHud, sound, t }: Gam
         {
           key: 'meanError',
           labelKey: 'metric.meanError',
-          value: values.length ? mean(values) : 0,
+          value: values.length ? meanAbsoluteError(values) : 0,
           unit: 'ms',
         },
         {

@@ -63,6 +63,7 @@ export function GameRunner({ game, onExit }: { game: GameDefinition; onExit: () 
 
       const inputMethod: RecordedInputMethod = outcome.inputMethod ?? 'unknown';
       const bucket: ScoreBucket = {
+        settings,
         gameId: game.id,
         inputMethod,
         difficulty: game.difficulty,

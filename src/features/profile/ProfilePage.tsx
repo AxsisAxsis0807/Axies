@@ -51,6 +51,11 @@ export default function ProfilePage() {
 
   const handleImport = async (file: File | undefined) => {
     if (!file) return;
+    if (file.size > 8 * 1024 * 1024) {
+      push(t('profile.importError'));
+      if (fileInput.current) fileInput.current.value = '';
+      return;
+    }
     setImporting(true);
     try {
       const text = await file.text();
