@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, type LucideIcon } from 'lucide-react';
 import type { GameRuntimeProps } from '@/games/registry';
 import { settingNumber } from '@/games/registry';
-import { inputMethodFromPointer } from '@/core/input/device';
+import { inputMethodFromPointer, InputTracker } from '@/core/input/device';
 import { monotonicNow } from '@/core/timing/clock';
 import { throughput } from '@/core/scoring/stats';
 import type { InputMethod } from '@/core/types';
@@ -41,7 +41,7 @@ export default function ChoiceReaction({ settings, finish, setHud, sound, t }: G
   const shownAt = useRef(0);
   const stats = useRef({ correct: 0, wrong: 0, timeouts: 0, sumRt: 0, rtSumCorrect: 0 });
   const finished = useRef(false);
-  const lastInput = useRef<InputMethod | undefined>(undefined);
+  const inputs = useRef(new InputTracker());
   const answerRef = useRef<(direction: Direction | null, method?: InputMethod) => void>(() => undefined);
   const currentRef = useRef<Direction | null>(null);
 
@@ -57,7 +57,7 @@ export default function ChoiceReaction({ settings, finish, setHud, sound, t }: G
       lowerIsBetter: false,
       validTrials: correct,
       invalidTrials: wrong + timeouts,
-      inputMethod: lastInput.current,
+      inputMethod: inputs.current.primary(),
       metrics: [
         { key: 'correct', labelKey: 'metric.correct', value: correct, unit: 'count' },
         { key: 'misses', labelKey: 'metric.misses', value: wrong, unit: 'count' },
@@ -79,7 +79,7 @@ export default function ChoiceReaction({ settings, finish, setHud, sound, t }: G
       const target = currentRef.current;
       if (!target) return;
       currentRef.current = null;
-      if (method) lastInput.current = method;
+      if (method) inputs.current.add(method);
       const reaction = direction === null ? TIMEOUT_MS : monotonicNow() - shownAt.current;
       const correct = direction !== null && direction === target;
       stats.current.sumRt += reaction;

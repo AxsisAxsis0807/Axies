@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { GameRuntimeProps } from '@/games/registry';
 import { settingNumber } from '@/games/registry';
-import { inputMethodFromPointer } from '@/core/input/device';
+import { inputMethodFromPointer, InputTracker } from '@/core/input/device';
 import { meanAbsoluteError, stdDev } from '@/core/scoring/stats';
 import { monotonicNow, startRafLoop } from '@/core/timing/clock';
 import type { InputMethod } from '@/core/types';
@@ -28,7 +28,7 @@ export default function BeatAccuracy({ settings, finish, setHud, sound, t }: Gam
   const consumedRef = useRef<Set<number>>(new Set());
   const missesRef = useRef(0);
   const finishedRef = useRef(false);
-  const lastInput = useRef<InputMethod | undefined>(undefined);
+  const inputs = useRef(new InputTracker());
   const markerRef = useRef<HTMLSpanElement | null>(null);
   const flashTimer = useRef<number | null>(null);
 
@@ -43,7 +43,7 @@ export default function BeatAccuracy({ settings, finish, setHud, sound, t }: Gam
       lowerIsBetter: true,
       validTrials: values.length,
       invalidTrials: Math.max(0, rounds - values.length),
-      inputMethod: lastInput.current,
+      inputMethod: inputs.current.primary(),
       metrics: [
         {
           key: 'meanError',
@@ -75,7 +75,7 @@ export default function BeatAccuracy({ settings, finish, setHud, sound, t }: Gam
       const now = monotonicNow();
       const index = Math.round((now - firstBeat) / interval);
       if (index < 0 || index >= rounds) return;
-      lastInput.current = method;
+      inputs.current.add(method);
       if (consumedRef.current.has(index)) {
         missesRef.current += 1;
         sound.miss();

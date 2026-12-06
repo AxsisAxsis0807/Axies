@@ -37,7 +37,7 @@ const base = {
   status: 'playable' as const,
   rankingSupported: true,
   rankProvisional: true,
-  rulesVersion: '1.0.0',
+  rulesVersion: '1.1.0',
   gameVersion: '1.0.0',
   addedAt: '2026-12-05',
 };
@@ -84,7 +84,6 @@ export const GAME_CATALOG: GameDefinition[] = [
   {
     ...base,
     id: 'beat',
-    rulesVersion: '1.1.0',
     slug: 'beat-accuracy',
     nameKey: 'game.beat.name',
     taglineKey: 'game.beat.tagline',
@@ -106,7 +105,6 @@ export const GAME_CATALOG: GameDefinition[] = [
   {
     ...base,
     id: 'memory',
-    rulesVersion: '1.1.0',
     slug: 'visual-memory',
     nameKey: 'game.memory.name',
     taglineKey: 'game.memory.tagline',
@@ -164,7 +162,6 @@ export const GAME_CATALOG: GameDefinition[] = [
   {
     ...base,
     id: 'fourkey',
-    rulesVersion: '1.1.0',
     slug: 'four-key-accuracy',
     nameKey: 'game.fourkey.name',
     taglineKey: 'game.fourkey.tagline',

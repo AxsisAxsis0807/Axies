@@ -144,7 +144,7 @@ export function sanitizeGameSettings(raw: unknown): Record<string, GameSettings>
     if (!/^[a-z0-9-]{1,40}$/.test(gameId) || !isObject(value)) continue;
     const settings: GameSettings = {};
     for (const [key, setting] of Object.entries(value).slice(0, 30)) {
-      if (!/^[a-zA-Z0-9_]{1,40}$/.test(key)) continue;
+      if (!/^[a-zA-Z0-9_]{1,40}$/.test(key) || ['__proto__', 'constructor', 'prototype'].includes(key)) continue;
       if (typeof setting === 'boolean') {
         settings[key] = setting;
       } else if (typeof setting === 'string' && setting.length <= 40) {
@@ -172,7 +172,7 @@ function sanitizeMetrics(raw: unknown): MetricItem[] {
       key: item.key,
       labelKey: item.labelKey as MetricItem['labelKey'],
       value,
-      ...(unit ? { unit } : {}),
+      ...(unit !== undefined ? { unit } : {}),
     });
   }
   return metrics;

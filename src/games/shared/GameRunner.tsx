@@ -58,7 +58,7 @@ export function GameRunner({ game, onExit }: { game: GameDefinition; onExit: () 
 
   const handleFinish = useCallback(
     (outcome: GameOutcome) => {
-      if (finished.current) return;
+      if (finished.current || !session.finish()) return;
       finished.current = true;
 
       const inputMethod: RecordedInputMethod = outcome.inputMethod ?? 'unknown';
@@ -104,7 +104,6 @@ export function GameRunner({ game, onExit }: { game: GameDefinition; onExit: () 
 
       addRecord(record);
       setResult({ outcome, record, previousBest, newBest, rank });
-      session.finish();
       if (newBest) sound.cue('best');
     },
     [addRecord, deviceClass, game, records, session, settings, sound],

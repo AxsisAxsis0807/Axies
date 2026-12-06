@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { GameRuntimeProps } from '@/games/registry';
 import { settingNumber } from '@/games/registry';
-import { inputMethodFromPointer } from '@/core/input/device';
+import { inputMethodFromPointer, InputTracker } from '@/core/input/device';
 import { monotonicNow } from '@/core/timing/clock';
 import { throughput } from '@/core/scoring/stats';
 import type { InputMethod } from '@/core/types';
@@ -45,7 +45,7 @@ export default function RoutePlanning({ settings, finish, setHud, sound, t }: Ga
   const stats = useRef({ correct: 0, wrong: 0, sumRt: 0 });
   const waiting = useRef(false);
   const finished = useRef(false);
-  const lastInput = useRef<InputMethod | undefined>(undefined);
+  const inputs = useRef(new InputTracker());
   const timers = useRef<number[]>([]);
 
   useEffect(() => {
@@ -88,7 +88,7 @@ export default function RoutePlanning({ settings, finish, setHud, sound, t }: Ga
       lowerIsBetter: false,
       validTrials: correct,
       invalidTrials: wrong,
-      inputMethod: lastInput.current,
+      inputMethod: inputs.current.primary(),
       metrics: [
         { key: 'correct', labelKey: 'metric.correct', value: correct, unit: 'count' },
         { key: 'misses', labelKey: 'metric.misses', value: wrong, unit: 'count' },
@@ -111,7 +111,7 @@ export default function RoutePlanning({ settings, finish, setHud, sound, t }: Ga
   const choose = (route: Route, method: InputMethod) => {
     if (waiting.current || finished.current) return;
     waiting.current = true;
-    lastInput.current = method;
+    inputs.current.add(method);
     const rt = monotonicNow() - shownAt.current;
     stats.current.sumRt += rt;
     const correct = route.id === puzzle.answerId;

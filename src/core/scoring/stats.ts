@@ -62,9 +62,14 @@ export function formatMetricValue(value: number, unit?: string): string {
   }
 }
 
-export function formatScore(value: number, unit: string): string {
+export function formatScoreNumber(value: number, unit: string, locale?: string): string {
   const decimals = scoreDecimals(unit);
-  return `${roundTo(value, decimals).toFixed(decimals)}${unit ? ` ${unit}` : ''}`;
+  const rounded = roundTo(value, decimals);
+  return locale ? new Intl.NumberFormat(locale, { minimumFractionDigits: decimals, maximumFractionDigits: decimals }).format(rounded) : rounded.toFixed(decimals);
+}
+
+export function formatScore(value: number, unit: string, locale?: string): string {
+  return `${formatScoreNumber(value, unit, locale)}${unit ? ` ${unit}` : ''}`;
 }
 
 export function formatDurationSeconds(seconds: number): string {

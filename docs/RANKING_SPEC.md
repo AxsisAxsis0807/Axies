@@ -109,3 +109,6 @@ When data becomes available:
 - Publish changes with a rules/season note; never silently rewrite historical ranks.
 - Prefer percentile-derived bands only when the sample is large, representative and per bucket.
 - Keep device/input separation; a single cross-device ladder is a hardware ranking.
+
+## 9. Bucket correction (rules 1.1.0)
+Canonical sorted settings entries are now part of bucket identity. Exact duration only. Local rows represent independent personal-best buckets; no ordinal comparison between buckets. Mixed inputs are recorded separately. Old records keep original values and rules; no reconstructed settings or input. Historical records are not assigned a current-rules tier in the local table. Full profile/statistics historical handling still requires verification.

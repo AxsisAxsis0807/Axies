@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, type LucideIcon } from 'lucide-react';
 import type { GameRuntimeProps } from '@/games/registry';
 import { settingNumber } from '@/games/registry';
-import { inputMethodFromPointer } from '@/core/input/device';
+import { inputMethodFromPointer, InputTracker } from '@/core/input/device';
 import { monotonicNow } from '@/core/timing/clock';
 import { throughput } from '@/core/scoring/stats';
 import type { InputMethod } from '@/core/types';
@@ -45,7 +45,7 @@ export default function CommandInput({ settings, finish, setHud, sound, t }: Gam
   const stats = useRef({ correct: 0, failed: 0, sumRt: 0 });
   const waiting = useRef(false);
   const finished = useRef(false);
-  const lastInput = useRef<InputMethod | undefined>(undefined);
+  const inputs = useRef(new InputTracker());
   const timers = useRef<number[]>([]);
   const activeRound = useRef(0);
 
@@ -92,7 +92,7 @@ export default function CommandInput({ settings, finish, setHud, sound, t }: Gam
       lowerIsBetter: false,
       validTrials: correct,
       invalidTrials: failed,
-      inputMethod: lastInput.current,
+      inputMethod: inputs.current.primary(),
       metrics: [
         { key: 'correct', labelKey: 'metric.correct', value: correct, unit: 'count' },
         { key: 'misses', labelKey: 'metric.misses', value: failed, unit: 'count' },
@@ -127,7 +127,7 @@ export default function CommandInput({ settings, finish, setHud, sound, t }: Gam
 
   const input = (direction: Direction, method: InputMethod) => {
     if (finished.current || waiting.current) return;
-    lastInput.current = method;
+    inputs.current.add(method);
     if (failed) return;
     const expected = sequence[position];
     if (direction !== expected) {

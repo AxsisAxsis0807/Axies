@@ -6,7 +6,7 @@ import type { RunResult } from '@/games/shared/types';
 import { useI18n } from '@/core/i18n';
 import { useAppData } from '@/core/storage/AppDataContext';
 import { deviceKey, inputKey, rankKey } from '@/core/i18n/labels';
-import { formatMetricValue, formatScore } from '@/core/scoring/stats';
+import { formatMetricValue, formatScore, formatScoreNumber } from '@/core/scoring/stats';
 import { categoryNameKey } from '@/core/i18n/labels';
 import { Badge, Card, ProgressBar } from '@/components/ui/primitives';
 import { Button, ButtonLink } from '@/components/ui/Button';
@@ -22,7 +22,7 @@ export function ResultPanel({
   run: RunResult;
   onRetry: () => void;
 }) {
-  const { t, formatDate } = useI18n();
+  const { t, formatDate, locale } = useI18n();
   const { storageOk, records } = useAppData();
   const { push } = useToast();
   const [busy, setBusy] = useState<CardRatio | null>(null);
@@ -42,8 +42,8 @@ export function ResultPanel({
 
   const shareText = t('result.shareText', {
     game: t(game.nameKey),
-    score: formatScore(outcome.score, outcome.unit),
-    unit: '',
+    score: formatScoreNumber(outcome.score, outcome.unit, locale),
+    unit: outcome.unit,
     rank: rankLabel,
   }).replace(/\s{2,}/g, ' ');
 
@@ -70,12 +70,13 @@ export function ResultPanel({
       const blob = await generateResultCard(
         {
           gameName: t(game.nameKey),
-          scoreText: formatScore(outcome.score, '').trim(),
+          scoreText: formatScoreNumber(outcome.score, outcome.unit, locale),
           unit: outcome.unit,
           rankText: `${t('common.rank')} · ${rankLabel}`,
-          pbText: `${t('result.pb')}: ${formatScore(bestScore, outcome.unit)}`,
+          pbText: `${t('result.pb')}: ${formatScore(bestScore, outcome.unit, locale)}`,
           inputText: `${t('result.input')}: ${t(inputKey(record.inputMethod))}`,
-          dateText: formatDate(Date.now()),
+          dateText: formatDate(record.playedAt),
+          direction: locale === 'ar' ? 'rtl' : 'ltr',
           tagline: t('app.tagline'),
           accent: game.accent,
         },
@@ -87,6 +88,8 @@ export function ResultPanel({
       }
       downloadBlob(blob, `axies-${game.slug}-${ratio}.png`);
       push(t('result.cardDownloaded'));
+    } catch {
+      push(t('result.shareFailed'));
     } finally {
       setBusy(null);
     }
@@ -113,7 +116,7 @@ export function ResultPanel({
             <div className="text-xs uppercase tracking-wider text-muted">{t('result.score')}</div>
             <div className="mt-1 flex items-baseline gap-2">
               <span className="text-5xl font-extrabold tracking-tight tabular text-ink">
-                {formatScore(outcome.score, '').trim()}
+                {formatScoreNumber(outcome.score, outcome.unit, locale)}
               </span>
               <span className="text-lg font-medium text-muted">{outcome.unit}</span>
             </div>
@@ -135,7 +138,7 @@ export function ResultPanel({
         <div className="mt-4 grid gap-3 border-t border-line pt-4 sm:grid-cols-3">
           <div>
             <div className="text-xs text-muted">{t('result.pb')}</div>
-            <div className="mt-0.5 font-semibold tabular">{formatScore(bestScore, outcome.unit)}</div>
+            <div className="mt-0.5 font-semibold tabular">{formatScore(bestScore, outcome.unit, locale)}</div>
           </div>
           <div>
             <div className="text-xs text-muted">{t('result.diff')}</div>
@@ -152,7 +155,7 @@ export function ResultPanel({
             >
               {delta === null
                 ? '—'
-                : `${delta > 0 ? '+' : ''}${formatScore(delta, outcome.unit)}`}
+                : `${delta > 0 ? '+' : ''}${formatScore(delta, outcome.unit, locale)}`}
             </div>
           </div>
           <div>

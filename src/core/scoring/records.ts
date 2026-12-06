@@ -72,7 +72,7 @@ export function bestRankForGame(
   game: GameDefinition,
   records: ScoreRecord[],
 ): ReturnType<typeof rankForScore> {
-  const pb = personalBest(records, game.id, game.score.direction === 'lower');
+  const pb = personalBest(records.filter((record) => record.rulesVersion === game.rulesVersion), game.id, game.score.direction === 'lower');
   return pb ? scoreRank(game, pb.score) : 'UNRANKED';
 }
 

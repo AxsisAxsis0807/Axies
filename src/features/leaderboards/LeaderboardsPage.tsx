@@ -89,6 +89,7 @@ export default function LeaderboardsPage() {
     const next = GAME_CATALOG.find((item) => item.id === id);
     if (next) setSearchParams({ game: next.slug }, { replace: true });
     setInputMethod('all');
+    setDifficulty('all');
     setDuration('all');
     setRulesVersion('all');
   };
@@ -117,6 +118,7 @@ export default function LeaderboardsPage() {
                 {t(inputKey(input))}
               </option>
             ))}
+            <option value="mixed">{t('input.mixed')}</option>
             <option value="unknown">{t('input.unknown')}</option>
           </Select>
           <Select id="lb-difficulty" label={t('leaderboard.difficulty')} value={difficulty} onChange={(event) => setDifficulty(event.target.value as Difficulty | 'all')}>
@@ -214,10 +216,12 @@ export default function LeaderboardsPage() {
                 <table className="w-full min-w-[560px] border-collapse text-sm">
                   <thead>
                     <tr className="text-left text-[11px] uppercase tracking-wider text-muted">
-                      <th className="px-4 py-2 font-medium">{t('leaderboard.rank')}</th>
+                      <th className="px-4 py-2 font-medium">{t('common.rank')}</th>
                       <th className="px-2 py-2 font-medium">{t('leaderboard.input')}</th>
                       <th className="px-2 py-2 font-medium">{t('leaderboard.difficulty')}</th>
                       <th className="px-2 py-2 font-medium">{t('leaderboard.duration')}</th>
+                      <th className="px-2 py-2 font-medium">{t('leaderboard.rulesVersion')}</th>
+                      <th className="px-2 py-2 font-medium">{t('common.gameSettings')}</th>
                       <th className="px-2 py-2 text-right font-medium">{t('leaderboard.score')}</th>
                       <th className="px-4 py-2 text-right font-medium">{t('leaderboard.playedAt')}</th>
                     </tr>
@@ -226,18 +230,19 @@ export default function LeaderboardsPage() {
                     {rows.map((record) => (
                       <tr key={record.id} className="border-t border-line">
                         <td className="px-4 py-3">
-                          <span className="inline-flex h-6 w-6 items-center justify-center rounded-md bg-surface text-xs font-semibold tabular">
-                            {1}
-                          </span>
+                          {record.rulesVersion === game.rulesVersion ? t(rankKey(scoreRank(game, record.score))) : '—'}
                         </td>
                         <td className="px-2 py-3">{t(inputKey(record.inputMethod))}</td>
                         <td className="px-2 py-3">{t(difficultyKey(record.difficulty))}</td>
                         <td className="px-2 py-3 tabular">{record.durationSec}s</td>
+                        <td className="px-2 py-3">{record.rulesVersion}</td>
+                        <td className="px-2 py-3 text-xs">{game.settings.map((setting) => {
+                          const value = record.settings[setting.id];
+                          const option = setting.options.find((item) => item.value === value);
+                          return <div key={setting.id}>{t(setting.labelKey)}: {option ? t(option.labelKey) : String(value ?? '—')}</div>;
+                        })}</td>
                         <td className="px-2 py-3 text-right">
                           <span className="font-semibold tabular">{formatScore(record.score, record.unit)}</span>
-                          <span className="ml-2 hidden text-[11px] text-muted sm:inline">
-                            {t(rankKey(scoreRank(game, record.score)))}
-                          </span>
                         </td>
                         <td className="px-4 py-3 text-right text-xs text-muted">
                           {formatDate(record.playedAt)}

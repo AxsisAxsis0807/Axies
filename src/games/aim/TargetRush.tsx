@@ -1,10 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { GameRuntimeProps } from '@/games/registry';
 import { settingNumber } from '@/games/registry';
-import { inputMethodFromPointer } from '@/core/input/device';
+import { inputMethodFromPointer, InputTracker } from '@/core/input/device';
 import { mean, stdDev } from '@/core/scoring/stats';
 import { monotonicNow } from '@/core/timing/clock';
-import type { InputMethod } from '@/core/types';
 import { randomInt } from '@/games/shared/gameUtils';
 
 interface Target {
@@ -35,7 +34,7 @@ export default function TargetRush({ settings, finish, setHud, sound, t }: GameR
   const misses = useRef(0);
   const shownAt = useRef<number>(monotonicNow());
   const finished = useRef(false);
-  const lastInput = useRef<InputMethod | undefined>(undefined);
+  const inputs = useRef(new InputTracker());
   const [lastMs, setLastMs] = useState<number | null>(null);
 
   const complete = useCallback(() => {
@@ -48,7 +47,7 @@ export default function TargetRush({ settings, finish, setHud, sound, t }: GameR
       lowerIsBetter: true,
       validTrials: values.length,
       invalidTrials: misses.current,
-      inputMethod: lastInput.current,
+      inputMethod: inputs.current.primary(),
       metrics: [
         { key: 'average', labelKey: 'result.average', value: mean(values), unit: 'ms' },
         { key: 'best', labelKey: 'result.best', value: Math.min(...values), unit: 'ms' },
@@ -77,7 +76,7 @@ export default function TargetRush({ settings, finish, setHud, sound, t }: GameR
     if (event.button !== 0 && event.pointerType === 'mouse') return;
     const reaction = monotonicNow() - shownAt.current;
     times.current.push(reaction);
-    lastInput.current = inputMethodFromPointer(event.pointerType);
+    inputs.current.addPointer(event.pointerType);
     setLastMs(Math.round(reaction));
     sound.hit();
     if (times.current.length >= total) {
