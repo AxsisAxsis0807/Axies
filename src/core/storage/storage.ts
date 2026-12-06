@@ -4,12 +4,14 @@ import { createInitialState, sanitizeState, SCHEMA_VERSION, MAX_RECORDS, sanitiz
 export const STORAGE_KEY = 'axies.state.v1';
 export const BACKUP_KEY = 'axies.state.backup';
 export const RECOVERY_KEY = 'axies.state.recovery.raw';
+export const IMPORT_JOURNAL_KEY = 'axies.state.import.pending';
 
-export type StorageFailure = 'unavailable' | 'quota' | 'parse' | 'unknown';
+export type StorageFailure = 'unavailable' | 'quota' | 'parse' | 'conflict' | 'unknown';
 
 export interface PersistResult {
   ok: boolean;
   reason?: StorageFailure;
+  raw?: string;
 }
 
 export function getStorage(): Storage | null {
@@ -33,6 +35,7 @@ export interface LoadResult {
   storageOk: boolean;
   recoveredFromBackup: boolean;
   recoveryRequired: boolean;
+  primaryRaw?: string | null;
 }
 
 /** Read access does not depend on a successful write probe (e.g. full quota). */
@@ -47,29 +50,31 @@ export function loadState(): LoadResult {
   if (!storage) return { state: empty, storageOk: false, recoveredFromBackup: false, recoveryRequired: false };
   try {
     const raw = storage.getItem(STORAGE_KEY);
-    if (raw === null) return { state: empty, storageOk: isStorageAvailable(), recoveredFromBackup: false, recoveryRequired: false };
+    if (raw === null) return { state: empty, storageOk: isStorageAvailable(), recoveredFromBackup: false, recoveryRequired: false, primaryRaw: raw };
     const valid = parseImport(raw);
-    if (valid) return { state: valid, storageOk: isStorageAvailable(), recoveredFromBackup: false, recoveryRequired: false };
+    if (valid) return { state: valid, storageOk: isStorageAvailable(), recoveredFromBackup: false, recoveryRequired: false, primaryRaw: raw };
     const backup = readBackup();
-    if (backup) return { state: backup, storageOk: false, recoveredFromBackup: true, recoveryRequired: true };
+    if (backup) return { state: backup, storageOk: false, recoveredFromBackup: true, recoveryRequired: true, primaryRaw: raw };
     // Keep the original bytes untouched, even for future schema versions.
-    return { state: empty, storageOk: false, recoveredFromBackup: false, recoveryRequired: true };
+    return { state: empty, storageOk: false, recoveredFromBackup: false, recoveryRequired: true, primaryRaw: raw };
   } catch {
     return { state: empty, storageOk: false, recoveredFromBackup: false, recoveryRequired: true };
   }
 }
 
 /** Automatic writes never overwrite a primary file that could not be read losslessly. */
-export function persistState(state: AppState): PersistResult {
+export function persistState(state: AppState, expectedRaw?: string | null): PersistResult {
   const storage = readStorage();
   if (!storage) return { ok: false, reason: 'unavailable' };
   try {
     const raw = storage.getItem(STORAGE_KEY);
+    if (expectedRaw !== undefined && raw !== expectedRaw) return { ok: false, reason: 'conflict' };
+    if (!settleImportJournal(storage, raw)) return { ok: false, reason: 'conflict' };
     if (raw !== null && !parseImport(raw)) return { ok: false, reason: 'parse' };
     const serialized = JSON.stringify(state);
     if (!parseImport(serialized)) return { ok: false, reason: 'parse' };
     storage.setItem(STORAGE_KEY, serialized);
-    return { ok: storage.getItem(STORAGE_KEY) === serialized };
+    return storage.getItem(STORAGE_KEY) === serialized ? { ok: true, raw: serialized } : { ok: false, reason: 'conflict' };
   } catch (error) {
     const isQuota = error instanceof DOMException &&
       (error.name === 'QuotaExceededError' || error.name === 'NS_ERROR_DOM_QUOTA_REACHED');
@@ -78,12 +83,14 @@ export function persistState(state: AppState): PersistResult {
 }
 
 /** Explicit recovery archives exact original bytes; never replace a different archive. */
-export function replacePrimaryAfterRecovery(state: AppState): PersistResult {
+export function replacePrimaryAfterRecovery(state: AppState, expectedRaw?: string | null): PersistResult {
   const storage = readStorage();
   if (!storage) return { ok: false, reason: 'unavailable' };
   try {
     const raw = storage.getItem(STORAGE_KEY);
-    if (raw === null || parseImport(raw)) return persistState(state);
+    if (expectedRaw !== undefined && raw !== expectedRaw) return { ok: false, reason: 'conflict' };
+    if (!settleImportJournal(storage, raw)) return { ok: false, reason: 'conflict' };
+    if (raw === null || parseImport(raw)) return persistState(state, raw);
     const archive = storage.getItem(RECOVERY_KEY);
     if (archive !== null && archive !== raw) return { ok: false, reason: 'parse' };
     const serialized = JSON.stringify(state);
@@ -91,7 +98,7 @@ export function replacePrimaryAfterRecovery(state: AppState): PersistResult {
     if (archive === null) storage.setItem(RECOVERY_KEY, raw);
     if (storage.getItem(RECOVERY_KEY) !== raw) return { ok: false, reason: 'parse' };
     storage.setItem(STORAGE_KEY, serialized);
-    return { ok: storage.getItem(STORAGE_KEY) === serialized };
+    return storage.getItem(STORAGE_KEY) === serialized ? { ok: true, raw: serialized } : { ok: false, reason: 'conflict' };
   } catch { return { ok: false, reason: 'unknown' }; }
 }
 
@@ -103,10 +110,79 @@ export function getRecoveryRaw(): string | null {
   } catch { return null; }
 }
 
+
+interface ImportJournal {
+  before: string | null;
+  after: string;
+  backup: string;
+}
+
+function readImportJournal(storage: Storage): ImportJournal | null {
+  const raw = storage.getItem(IMPORT_JOURNAL_KEY);
+  if (raw === null) return null;
+  const value = JSON.parse(raw) as Partial<ImportJournal>;
+  if ((value.before !== null && typeof value.before !== 'string') ||
+      typeof value.after !== 'string' || typeof value.backup !== 'string' ||
+      !parseImport(value.after) || !parseImport(value.backup)) {
+    throw new Error('Invalid import journal');
+  }
+  return value as ImportJournal;
+}
+
+/** The old backup stays untouched until the new primary is verifiably committed. */
+function settleImportJournal(storage: Storage, primary: string | null): boolean {
+  try {
+    const pending = readImportJournal(storage);
+    if (!pending) return true;
+    if (primary === pending.after) {
+      storage.setItem(BACKUP_KEY, pending.backup);
+      if (storage.getItem(BACKUP_KEY) !== pending.backup) return false;
+    } else if (primary !== pending.before) {
+      return false;
+    }
+    storage.removeItem(IMPORT_JOURNAL_KEY);
+    return storage.getItem(IMPORT_JOURNAL_KEY) === null;
+  } catch { return false; }
+}
+
+/** Stage both intended primary and session backup; survive a failure between localStorage writes. */
+export function replaceStateWithBackup(current: AppState, next: AppState, expectedRaw: string | null): PersistResult {
+  const storage = readStorage();
+  if (!storage) return { ok: false, reason: 'unavailable' };
+  try {
+    const before = storage.getItem(STORAGE_KEY);
+    if (before !== expectedRaw || !settleImportJournal(storage, before)) return { ok: false, reason: 'conflict' };
+    const after = JSON.stringify(next);
+    const backup = JSON.stringify(current);
+    if (!parseImport(after) || !parseImport(backup)) return { ok: false, reason: 'parse' };
+    if (before !== null && !parseImport(before)) {
+      const archive = storage.getItem(RECOVERY_KEY);
+      if (archive !== null && archive !== before) return { ok: false, reason: 'parse' };
+      if (archive === null) storage.setItem(RECOVERY_KEY, before);
+      if (storage.getItem(RECOVERY_KEY) !== before) return { ok: false, reason: 'parse' };
+    }
+    const journal = JSON.stringify({ before, after, backup });
+    storage.setItem(IMPORT_JOURNAL_KEY, journal);
+    if (storage.getItem(IMPORT_JOURNAL_KEY) !== journal || storage.getItem(STORAGE_KEY) !== before) return { ok: false, reason: 'conflict' };
+    try { storage.setItem(STORAGE_KEY, after); }
+    catch {
+      // Do not discard the earlier backup if writing primary failed.
+      if (storage.getItem(STORAGE_KEY) === before) settleImportJournal(storage, before);
+      return { ok: false, reason: 'quota' };
+    }
+    if (storage.getItem(STORAGE_KEY) !== after) return { ok: false, reason: 'conflict' };
+    // Even if promotion fails, the durable journal remains the authoritative backup.
+    settleImportJournal(storage, after);
+    return { ok: true, raw: after };
+  } catch { return { ok: false, reason: 'unknown' }; }
+}
+
 export function readBackup(): AppState | null {
   const storage = readStorage();
   if (!storage) return null;
   try {
+    const pending = readImportJournal(storage);
+    if (pending && storage.getItem(STORAGE_KEY) === pending.after) return parseImport(pending.backup);
     const raw = storage.getItem(BACKUP_KEY);
     if (!raw) return null;
     return parseImport(raw);
@@ -127,14 +203,16 @@ export function writeBackup(state: AppState): boolean {
   }
 }
 
-export function removeStoredState(): boolean {
+export function removeStoredState(expectedRaw?: string | null): boolean {
   const storage = readStorage();
   if (!storage) return false;
   try {
+    if (expectedRaw !== undefined && storage.getItem(STORAGE_KEY) !== expectedRaw) return false;
     // Explicit user deletion only. Remove primary last, so a failed auxiliary deletion cannot discard it.
     storage.removeItem(BACKUP_KEY);
     storage.removeItem(RECOVERY_KEY);
-    if (storage.getItem(BACKUP_KEY) !== null || storage.getItem(RECOVERY_KEY) !== null) return false;
+    storage.removeItem(IMPORT_JOURNAL_KEY);
+    if (storage.getItem(BACKUP_KEY) !== null || storage.getItem(RECOVERY_KEY) !== null || storage.getItem(IMPORT_JOURNAL_KEY) !== null) return false;
     storage.removeItem(STORAGE_KEY);
     return storage.getItem(STORAGE_KEY) === null;
   } catch { return false; }

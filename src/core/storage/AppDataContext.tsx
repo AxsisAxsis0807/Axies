@@ -20,13 +20,12 @@ import {
   downloadExport,
   downloadRecovery,
   getRecoveryRaw,
-  replacePrimaryAfterRecovery,
+  replaceStateWithBackup,
   loadState,
   parseImport,
   persistState,
   readBackup,
   removeStoredState,
-  writeBackup,
 } from '@/core/storage/storage';
 
 interface AppDataValue {
@@ -61,13 +60,15 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
   const [recoveredFromBackup] = useState(initial.recoveredFromBackup);
   const [backupAvailable, setBackupAvailable] = useState(() => readBackup() !== null);
   const lastPersisted = useRef(state);
+  const primaryRaw = useRef(initial.primaryRaw);
   const [recoveryAvailable, setRecoveryAvailable] = useState(() => getRecoveryRaw() !== null);
 
   // Persist after any change. Failures are surfaced through `storageOk`.
   useEffect(() => {
     if (lastPersisted.current === state) return;
-    const result = persistState(state);
-    if (result.ok) lastPersisted.current = state;
+    if (primaryRaw.current === undefined) { setStorageOk(false); return; }
+    const result = persistState(state, primaryRaw.current);
+    if (result.ok && result.raw !== undefined) { lastPersisted.current = state; primaryRaw.current = result.raw; }
     setStorageOk(result.ok);
     if (result.reason === 'parse') setRecoveryAvailable(getRecoveryRaw() !== null);
   }, [state]);
@@ -175,10 +176,12 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
   const importData = useCallback((text: string) => {
     const next = parseImport(text);
     if (!next) return false;
-    if (!writeBackup(state)) return false;
-    setBackupAvailable(true);
+    if (primaryRaw.current === undefined) return false;
     const replacement = { ...next, updatedAt: Date.now() };
-    if (!replacePrimaryAfterRecovery(replacement).ok) return false;
+    const result = replaceStateWithBackup(state, replacement, primaryRaw.current);
+    if (!result.ok || result.raw === undefined) { setBackupAvailable(readBackup() !== null); return false; }
+    primaryRaw.current = result.raw;
+    setBackupAvailable(true);
     lastPersisted.current = replacement;
     setStorageOk(true);
     setRecoveryAvailable(getRecoveryRaw() !== null);
@@ -188,24 +191,28 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
 
   const restoreBackup = useCallback(() => {
     const backup = readBackup();
-    if (!backup) return false;
+    if (!backup || primaryRaw.current === undefined) return false;
     const replacement = { ...backup, updatedAt: Date.now() };
-    if (!replacePrimaryAfterRecovery(replacement).ok) return false;
+    const result = replaceStateWithBackup(state, replacement, primaryRaw.current);
+    if (!result.ok || result.raw === undefined) return false;
+    primaryRaw.current = result.raw;
+    setBackupAvailable(true);
     lastPersisted.current = replacement;
     setStorageOk(true);
     setRecoveryAvailable(getRecoveryRaw() !== null);
     setState(replacement);
     return true;
-  }, []);
+  }, [state]);
 
   const clearAll = useCallback(() => {
-    if (!removeStoredState()) {
+    if (primaryRaw.current === undefined || !removeStoredState(primaryRaw.current)) {
       setStorageOk(false);
       setBackupAvailable(readBackup() !== null);
       setRecoveryAvailable(getRecoveryRaw() !== null);
       return false;
     }
     const empty = createInitialState();
+    primaryRaw.current = null;
     lastPersisted.current = empty;
     setState(empty);
     setBackupAvailable(false);

@@ -7,7 +7,7 @@ import {
   sanitizeSettings,
   sanitizeState,
 } from '@/core/storage/schema';
-import { buildExport, parseImport, writeBackup, BACKUP_KEY, readBackup, STORAGE_KEY, RECOVERY_KEY, loadState, persistState, replacePrimaryAfterRecovery, removeStoredState, getRecoveryRaw } from '@/core/storage/storage';
+import { buildExport, parseImport, writeBackup, BACKUP_KEY, readBackup, STORAGE_KEY, RECOVERY_KEY, loadState, persistState, replacePrimaryAfterRecovery, removeStoredState, getRecoveryRaw, replaceStateWithBackup, IMPORT_JOURNAL_KEY } from '@/core/storage/storage';
 
 const validRecord = {
   id: 'r1',
@@ -191,5 +191,57 @@ describe('lossless primary recovery', () => {
     const state = createInitialState();
     expect(parseImport(JSON.stringify({ ...state, records: [validRecord, validRecord] }))).toBeNull();
     expect(parseImport(JSON.stringify({ ...buildExport(state), app: 'other' }))).toBeNull();
+  });
+});
+
+describe('storage transaction safety', () => {
+  it('refuses to overwrite or delete a newer state from another tab', () => {
+    const first = createInitialState(100);
+    expect(persistState(first, null).ok).toBe(true);
+    const seen = loadState().primaryRaw!;
+    const newer = { ...first, updatedAt: 200, favorites: ['reaction'] };
+    expect(persistState(newer, seen).ok).toBe(true);
+    expect(persistState(first, seen)).toMatchObject({ ok: false, reason: 'conflict' });
+    expect(removeStoredState(seen)).toBe(false);
+    expect(replaceStateWithBackup(first, first, seen).ok).toBe(false);
+    expect(loadState().state).toEqual(newer);
+  });
+  it('keeps the old backup when primary replacement fails', () => {
+    const current = createInitialState(200);
+    const previous = createInitialState(100);
+    const next = createInitialState(300);
+    expect(persistState(current).ok).toBe(true);
+    expect(writeBackup(previous)).toBe(true);
+    const original = Storage.prototype.setItem;
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (this: Storage, key: string, value: string) {
+      if (key === STORAGE_KEY) throw new DOMException('Quota', 'QuotaExceededError');
+      return original.call(this, key, value);
+    });
+    expect(replaceStateWithBackup(current, next, JSON.stringify(current)).ok).toBe(false);
+    expect(readBackup()).toEqual(previous);
+    expect(loadState().state).toEqual(current);
+    expect(localStorage.getItem(IMPORT_JOURNAL_KEY)).toBeNull();
+  });
+  it('uses the durable pending backup after promotion failure, then finalizes it', () => {
+    const current = createInitialState(200);
+    const previous = createInitialState(100);
+    const next = createInitialState(300);
+    expect(persistState(current).ok).toBe(true);
+    expect(writeBackup(previous)).toBe(true);
+    const original = Storage.prototype.setItem;
+    const spy = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (this: Storage, key: string, value: string) {
+      if (key === BACKUP_KEY) throw new DOMException('Quota', 'QuotaExceededError');
+      return original.call(this, key, value);
+    });
+    expect(replaceStateWithBackup(current, next, JSON.stringify(current)).ok).toBe(true);
+    expect(localStorage.getItem(BACKUP_KEY)).toBe(JSON.stringify(previous));
+    expect(localStorage.getItem(IMPORT_JOURNAL_KEY)).not.toBeNull();
+    expect(readBackup()).toEqual(current);
+    expect(loadState().state).toEqual(next);
+    expect(persistState(current, JSON.stringify(next)).ok).toBe(false);
+    spy.mockRestore();
+    expect(persistState({ ...next, updatedAt: 400 }, JSON.stringify(next)).ok).toBe(true);
+    expect(readBackup()).toEqual(current);
+    expect(localStorage.getItem(IMPORT_JOURNAL_KEY)).toBeNull();
   });
 });
