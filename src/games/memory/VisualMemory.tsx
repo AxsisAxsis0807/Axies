@@ -30,7 +30,9 @@ export default function VisualMemory({ settings, finish, setHud, sound, t }: Gam
   const inputs = useRef(new Set<InputMethod>());
   const hits = useRef(0);
   const misses = useRef(0);
-  const patternTotal = useRef(0);
+  const patternTotal = useRef(new Map<number, number>());
+  const chosenRef = useRef<number[]>([]);
+  const roundDone = useRef(false);
   const finished = useRef(false);
   const timers = useRef<number[]>([]);
 
@@ -43,7 +45,7 @@ export default function VisualMemory({ settings, finish, setHud, sound, t }: Gam
     if (finished.current) return;
     finished.current = true;
     clearTimers();
-    const total = patternTotal.current;
+    const total = [...patternTotal.current.values()].reduce((sum, value) => sum + value, 0);
     finish({
       score: hits.current,
       unit: 'pts',
@@ -72,10 +74,12 @@ export default function VisualMemory({ settings, finish, setHud, sound, t }: Gam
     setPattern(cells);
     setPhase('show');
     setLit(null);
+    chosenRef.current = [];
+    roundDone.current = false;
     setChosen([]);
     setWrongCell(null);
     setLastMiss(false);
-    patternTotal.current += length;
+    patternTotal.current.set(round, length);
 
     cells.forEach((cell, index) => {
       timers.current.push(
@@ -112,15 +116,17 @@ export default function VisualMemory({ settings, finish, setHud, sound, t }: Gam
   }, [round, cellCount, clearTimers, rounds, setHud, sound]);
 
   const selectCell = (cell: number, method: InputMethod) => {
-    if (phase !== 'recall' || finished.current) return;
-    if (chosen.includes(cell)) return;
+    if (phase !== 'recall' || finished.current || roundDone.current) return;
+    if (chosenRef.current.includes(cell)) return;
     inputs.current.add(method);
     if (pattern.includes(cell)) {
-      const next = [...chosen, cell];
+      const next = [...chosenRef.current, cell];
+      chosenRef.current = next;
       setChosen(next);
       hits.current += 1;
       sound.hit();
       if (next.length >= pattern.length) {
+        roundDone.current = true;
         timers.current.push(
           window.setTimeout(() => {
             if (round + 1 >= rounds) finishRun();
@@ -141,7 +147,7 @@ export default function VisualMemory({ settings, finish, setHud, sound, t }: Gam
       statusKey: 'game.memory.recall',
       trialIndex: round + 1,
       trialTotal: rounds,
-      progress: (round + chosen.length / Math.max(1, pattern.length)) / rounds,
+      progress: (round + chosenRef.current.length / Math.max(1, pattern.length)) / rounds,
       detail: `${round + 1}/${rounds}`,
     });
   };
@@ -161,6 +167,7 @@ export default function VisualMemory({ settings, finish, setHud, sound, t }: Gam
       </div>
 
       <div
+        data-testid="memory-grid" data-round={round + 1}
         className="grid gap-2"
         style={{ gridTemplateColumns: `repeat(${grid}, minmax(0, 1fr))`, width: 'min(100%, 360px)' }}
       >

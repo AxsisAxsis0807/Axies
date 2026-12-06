@@ -240,6 +240,7 @@ export const GAME_CATALOG: GameDefinition[] = [
   {
     ...base,
     id: 'search',
+    rulesVersion: '1.2.0',
     slug: 'visual-search',
     nameKey: 'game.search.name',
     taglineKey: 'game.search.tagline',

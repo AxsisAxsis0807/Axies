@@ -47,11 +47,11 @@ export default function CommandInput({ settings, finish, setHud, sound, t }: Gam
   const finished = useRef(false);
   const inputs = useRef(new InputTracker());
   const timers = useRef<number[]>([]);
-  const activeRound = useRef(0);
+  const positionRef = useRef(0);
 
   useEffect(() => {
     if (round === 0) return;
-    activeRound.current = round;
+    positionRef.current = 0;
     shownAt.current = monotonicNow();
     setSequence(makeSequence(length));
     setPosition(0);
@@ -129,7 +129,8 @@ export default function CommandInput({ settings, finish, setHud, sound, t }: Gam
     if (finished.current || waiting.current) return;
     inputs.current.add(method);
     if (failed) return;
-    const expected = sequence[position];
+    const currentPosition = positionRef.current;
+    const expected = sequence[currentPosition];
     if (direction !== expected) {
       waiting.current = true;
       setFailed(true);
@@ -138,11 +139,12 @@ export default function CommandInput({ settings, finish, setHud, sound, t }: Gam
       return;
     }
     sound.hit();
-    if (position + 1 >= sequence.length) {
+    if (currentPosition + 1 >= sequence.length) {
       waiting.current = true;
       advance(true);
     } else {
-      setPosition(position + 1);
+      positionRef.current = currentPosition + 1;
+      setPosition(positionRef.current);
     }
   };
 
@@ -158,7 +160,7 @@ export default function CommandInput({ settings, finish, setHud, sound, t }: Gam
 
   return (
     <div className="flex min-h-[340px] select-none flex-col items-center justify-center gap-5">
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center justify-center gap-2" data-testid="command-sequence" data-round={round + 1}>
         {sequence.map((direction, index) => {
           const Icon = ICONS[direction];
           const state =
@@ -198,11 +200,11 @@ export default function CommandInput({ settings, finish, setHud, sound, t }: Gam
 
       <div className="grid grid-cols-3 gap-2" aria-label={t('game.command.label')}>
         <span />
-        <PadButton direction="up" onInput={input} />
+        <PadButton direction="up" label={t('direction.up')} onInput={input} />
         <span />
-        <PadButton direction="left" onInput={input} />
-        <PadButton direction="down" onInput={input} />
-        <PadButton direction="right" onInput={input} />
+        <PadButton direction="left" label={t('direction.left')} onInput={input} />
+        <PadButton direction="down" label={t('direction.down')} onInput={input} />
+        <PadButton direction="right" label={t('direction.right')} onInput={input} />
       </div>
 
       <div className="h-5 text-xs" aria-live="polite">
@@ -222,16 +224,18 @@ export default function CommandInput({ settings, finish, setHud, sound, t }: Gam
 
 function PadButton({
   direction,
+  label,
   onInput,
 }: {
   direction: Direction;
+  label: string;
   onInput: (direction: Direction, method: InputMethod) => void;
 }) {
   const Icon = ICONS[direction];
   return (
     <button
       type="button"
-      aria-label={direction}
+      aria-label={label}
       onPointerDown={(event) => {
         event.preventDefault();
         if (event.button !== 0 && event.pointerType === 'mouse') return;

@@ -142,3 +142,6 @@ Bump `rulesVersion` when any of these change: timing rules, accepted inputs, inv
 
 ## 9. Repair revision 1.1.0
 Beat Accuracy now uses mean absolute error as originally specified. Input attribution records mixed methods separately. Start Reaction lower bound matches the stated 120 ms. Historical values are not recalculated. Four-Key stray-input penalty and Beat minimum hit coverage remain specification questions; no new scoring formula has been approved or introduced.
+
+## Visual Search rules 1.2.0
+A wrong selection consumes one round, as the user-facing rules already specify, and records the actual input method. The next grid appears after feedback. Each round contributes response time once. Old records retain their original rules and values. This does not settle the remaining cross-game throughput or hit-coverage specification questions.

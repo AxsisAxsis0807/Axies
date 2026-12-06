@@ -182,10 +182,10 @@ export default function ShapeMatching({ settings, finish, setHud, sound, t }: Ga
 
   return (
     <div className="flex min-h-[340px] select-none flex-col items-center justify-center gap-5">
-      <div className="rounded-xl border border-line px-6 py-4" style={{ backgroundColor: 'var(--c-bg)' }}>
+      <div data-testid="shape-target" className="rounded-xl border border-line px-6 py-4" style={{ backgroundColor: 'var(--c-bg)' }}>
         <ShapeRow shapes={puzzle.target} size={30} />
       </div>
-      <div className="grid w-full max-w-md grid-cols-2 gap-2">
+      <div data-testid="shape-options" data-round={round + 1} className="grid w-full max-w-md grid-cols-2 gap-2">
         {puzzle.options.map((option) => (
           <button
             key={option.id}

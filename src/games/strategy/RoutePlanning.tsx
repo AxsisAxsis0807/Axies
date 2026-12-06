@@ -141,7 +141,7 @@ export default function RoutePlanning({ settings, finish, setHud, sound, t }: Ga
   return (
     <div className="flex min-h-[340px] select-none flex-col items-center justify-center gap-4">
       <p className="text-sm text-muted">{t('game.route.instruction')}</p>
-      <div className="grid w-full max-w-xl gap-2">
+      <div data-testid="route-options" data-round={round + 1} className="grid w-full max-w-xl gap-2">
         {puzzle.routes.map((route) => (
           <button
             key={route.id}

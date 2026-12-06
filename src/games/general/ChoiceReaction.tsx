@@ -167,6 +167,8 @@ export default function ChoiceReaction({ settings, finish, setHud, sound, t }: G
         className="grid h-28 w-28 place-items-center rounded-2xl border border-line"
         style={{ backgroundColor: 'var(--c-bg)' }}
         aria-live="polite"
+        data-testid="choice-stimulus"
+        aria-label={stimulus ? t(directionKey(stimulus)) : t('game.choice.wait')}
       >
         {StimulusIcon ? (
           <StimulusIcon size={56} style={{ color: 'var(--c-accent)' }} aria-hidden="true" />

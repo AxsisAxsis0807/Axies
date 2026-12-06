@@ -221,6 +221,7 @@ export default function FourKeyAccuracy({ settings, finish, setHud, sound, t }: 
               .map((note) => (
                 <div
                   key={note.id}
+                  data-testid="falling-note"
                   ref={(element) => {
                     if (element) noteEls.current.set(note.id, element);
                     else noteEls.current.delete(note.id);

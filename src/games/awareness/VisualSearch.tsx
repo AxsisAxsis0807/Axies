@@ -103,42 +103,35 @@ export default function VisualSearch({ settings, finish, setHud, sound, t }: Gam
 
   const select = (index: number, method: InputMethod) => {
     if (waiting.current || finished.current) return;
-    const rt = monotonicNow() - shownAt.current;
-    stats.current.sumRt += rt;
-    if (index === puzzle.oddIndex) {
-      waiting.current = true;
-      inputs.current.add(method);
+    waiting.current = true;
+    inputs.current.add(method);
+    stats.current.sumRt += monotonicNow() - shownAt.current;
+    const correct = index === puzzle.oddIndex;
+    if (correct) {
       stats.current.correct += 1;
       sound.hit();
-      setHud({
-        scoreLabel: 'CPM',
-        scoreValue: String(stats.current.correct),
-        statusKey: 'game.search.correct',
-        trialIndex: Math.min(round + 1, rounds),
-        trialTotal: rounds,
-      });
-      timers.current.push(
-        window.setTimeout(() => {
-          if (round + 1 >= rounds) complete();
-          else setRound((value) => value + 1);
-        }, 320),
-      );
     } else {
       stats.current.wrong += 1;
       setWrongIndex(index);
       sound.miss();
-      setHud({
-        scoreLabel: 'CPM',
-        scoreValue: String(stats.current.correct),
-        statusKey: 'game.search.wrong',
-      });
-      timers.current.push(window.setTimeout(() => setWrongIndex(null), 240));
     }
+    setHud({
+      scoreLabel: 'CPM',
+      scoreValue: String(stats.current.correct),
+      statusKey: correct ? 'game.search.correct' : 'game.search.wrong',
+      trialIndex: Math.min(round + 1, rounds),
+      trialTotal: rounds,
+    });
+    timers.current.push(window.setTimeout(() => {
+      if (round + 1 >= rounds) complete();
+      else setRound((value) => value + 1);
+    }, 320));
   };
 
   return (
     <div className="flex min-h-[340px] select-none flex-col items-center justify-center gap-3">
       <div
+        data-testid="search-grid" data-round={round + 1}
         className="grid gap-1.5"
         style={{
           gridTemplateColumns: `repeat(${grid}, minmax(0, 1fr))`,

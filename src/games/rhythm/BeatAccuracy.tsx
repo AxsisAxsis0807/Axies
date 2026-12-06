@@ -180,6 +180,7 @@ export default function BeatAccuracy({ settings, finish, setHud, sound, t }: Gam
         />
         <span
           ref={markerRef}
+          data-testid="beat-marker"
           className={cn('absolute inset-y-0 w-[3px] -translate-x-1/2 rounded-full')}
           style={{
             left: '0%',
