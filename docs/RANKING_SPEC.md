@@ -112,3 +112,6 @@ When data becomes available:
 
 ## 9. Bucket correction (rules 1.1.0)
 Canonical sorted settings entries are now part of bucket identity. Exact duration only. Local rows represent independent personal-best buckets; no ordinal comparison between buckets. Mixed inputs are recorded separately. Old records keep original values and rules; no reconstructed settings or input. Historical records are not assigned a current-rules tier in the local table. Full profile/statistics historical handling still requires verification.
+
+## 10. Personal summary conditions
+Profile shows independent current-version personal bests by bucket, with exact conditions. Compact game summaries show the best of the latest played current-version bucket, never the numerical optimum across conditions. Statistics uses the explicitly selected bucket and localized conditions. Historical records remain in history. Provisional threshold calibration across setting variants remains unverified.

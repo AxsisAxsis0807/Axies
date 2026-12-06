@@ -73,7 +73,7 @@ export default function TargetRush({ settings, finish, setHud, sound, t }: GameR
   const handleHit = (event: React.PointerEvent<HTMLButtonElement>) => {
     event.stopPropagation();
     if (finished.current) return;
-    if (event.button !== 0 && event.pointerType === 'mouse') return;
+    if (!event.isPrimary || (event.button !== 0 && event.pointerType === 'mouse')) return;
     const reaction = monotonicNow() - shownAt.current;
     times.current.push(reaction);
     inputs.current.addPointer(event.pointerType);
@@ -98,7 +98,8 @@ export default function TargetRush({ settings, finish, setHud, sound, t }: GameR
         }}
         onPointerDown={(event) => {
           if (finished.current) return;
-          if (event.button !== 0 && event.pointerType === 'mouse') return;
+          if (!event.isPrimary || (event.button !== 0 && event.pointerType === 'mouse')) return;
+          inputs.current.addPointer(event.pointerType);
           misses.current += 1;
           sound.miss();
           setHud({ scoreLabel: 'MS', scoreValue: lastMs === null ? '—' : String(lastMs) });

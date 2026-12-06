@@ -3,9 +3,9 @@ import { BarChart3 } from 'lucide-react';
 import { useI18n } from '@/core/i18n';
 import { useAppData } from '@/core/storage/AppDataContext';
 import { CATEGORY_IDS, bucketKey, type ScoreRecord } from '@/core/types';
-import { categoryNameKey, inputKey, rankKey } from '@/core/i18n/labels';
+import { categoryNameKey, inputKey, rankKey, recordConditionLabel } from '@/core/i18n/labels';
 import { GAME_CATALOG, getGameById } from '@/games/registry';
-import { personalBest, scoreRank, recordBucket } from '@/core/scoring/records';
+import { currentBucketBests, bestRecord, scoreRank, recordBucket } from '@/core/scoring/records';
 import { formatScore, mean, roundTo } from '@/core/scoring/stats';
 import { usePageMeta } from '@/hooks/usePageMeta';
 import { PageHeader } from '@/components/ui/PageHeader';
@@ -31,12 +31,7 @@ export default function StatisticsPage() {
 
   const ranked = useMemo(
     () =>
-      GAME_CATALOG.map((game) => ({
-        game,
-        record: personalBest(records.filter((record) => record.rulesVersion === game.rulesVersion), game.id, game.score.direction === 'lower'),
-      })).filter((entry): entry is { game: (typeof GAME_CATALOG)[number]; record: ScoreRecord } =>
-        Boolean(entry.record),
-      ),
+      GAME_CATALOG.flatMap((game) => currentBucketBests(game, records).map((record) => ({ game, record }))),
     [records],
   );
 
@@ -55,7 +50,7 @@ export default function StatisticsPage() {
       const key = bucketKey(recordBucket(record));
       groups.set(key, [...(groups.get(key) ?? []), record]);
     }
-    return [...groups.entries()];
+    return [...groups.entries()].sort(([, a], [, b]) => (a[a.length - 1]?.playedAt ?? 0) - (b[b.length - 1]?.playedAt ?? 0));
   }, [gameRecords]);
   const chosenBucket = buckets.find(([key]) => key === bucketPreference) ?? buckets[buckets.length - 1];
   const selectedRecords = useMemo(() => chosenBucket?.[1] ?? [], [chosenBucket]);
@@ -67,9 +62,9 @@ export default function StatisticsPage() {
     return [...map.entries()].map(([method, list]) => ({
       method,
       count: list.length,
-      best: personalBest(list, selectedGameId, selectedGame?.score.direction === 'lower'),
+      best: bestRecord(list, list[0]?.lowerIsBetter ?? false),
     }));
-  }, [selectedGame?.score.direction, selectedGameId, selectedRecords]);
+  }, [selectedRecords]);
 
   const coverage = CATEGORY_IDS.map((category) => {
     const total = GAME_CATALOG.filter((game) => game.category === category).length;
@@ -107,7 +102,7 @@ export default function StatisticsPage() {
         <Stat label={t('statistics.plays')} value={records.length} />
         <Stat label={t('statistics.gamesPlayed')} value={`${gamesWithRuns.length}/${GAME_CATALOG.length}`} />
         <Stat label={t('statistics.favorites')} value={favorites.length} />
-        <Stat label={t('statistics.bestRanks')} value={ranked.length} />
+        <Stat label={t('statistics.bestRanks')} value={new Set(ranked.map(({ game }) => game.id)).size} />
       </div>
 
       <div className="mt-4 grid gap-4 lg:grid-cols-[1.4fr_1fr]">
@@ -135,12 +130,7 @@ export default function StatisticsPage() {
               <Select id="stats-bucket" label={t('result.conditions')} value={chosenBucket?.[0] ?? ''} onChange={(event) => setBucketPreference(event.target.value)}>
                 {buckets.map(([key, list]) => {
                   const record = list[0]!;
-                  const settings = selectedGame?.settings.map((setting) => {
-                    const value = record.settings[setting.id];
-                    const option = setting.options.find((item) => item.value === value);
-                    return `${t(setting.labelKey)}: ${option ? t(option.labelKey) : String(value ?? '—')}`;
-                  }).join(' / ');
-                  return <option key={key} value={key}>{t(inputKey(record.inputMethod))} / {record.rulesVersion} / {record.durationSec}s / {settings}</option>;
+                  return <option key={key} value={key}>{selectedGame ? recordConditionLabel(selectedGame, record, t) : key}</option>;
                 })}
               </Select>
             </div>
@@ -179,7 +169,7 @@ export default function StatisticsPage() {
               </div>
             </div>
           </div>
-          <p className="mt-2 text-[11px] text-muted">{t('statistics.trendNote')}</p>
+          {selectedGame?.score.direction === 'lower' ? <p className="mt-2 text-[11px] text-muted">{t('statistics.trendNote')}</p> : null}
         </Card>
 
         <Card className="p-4">
@@ -208,8 +198,8 @@ export default function StatisticsPage() {
           {ranked.length > 0 ? (
             <ul className="mt-2 space-y-2">
               {ranked.slice(0, 4).map(({ game, record }) => (
-                <li key={game.id} className="flex items-center justify-between gap-2 text-sm">
-                  <span className="min-w-0 truncate">{t(game.nameKey)}</span>
+                <li key={record.id} className="flex flex-wrap items-center justify-between gap-2 text-sm">
+                  <span className="min-w-0 flex-1 break-words">{t(game.nameKey)}<span className="block text-[11px] text-muted">{recordConditionLabel(game, record, t)}</span></span>
                   <Badge tone="accent">{t(rankKey(scoreRank(game, record.score)))}</Badge>
                 </li>
               ))}
@@ -293,7 +283,7 @@ function TrendChart({
   lowerIsBetter: boolean;
   unit: string;
 }) {
-  const { t } = useI18n();
+  const { t, locale, formatDate } = useI18n();
   if (records.length === 0) {
     return (
       <div className="mt-3 grid h-[150px] place-items-center rounded-lg border border-dashed border-line text-xs text-muted">
@@ -328,7 +318,7 @@ function TrendChart({
         viewBox={`0 0 ${width} ${height}`}
         className="h-40 w-full"
         role="img"
-        aria-label={`${t('statistics.scoreTrend')}: ${records.length} runs, best ${lowerIsBetter ? Math.min(...values) : Math.max(...values)} ${unit}`}
+        aria-label={`${t('statistics.scoreTrend')}: ${t('statistics.runsUnit', { count: records.length })}, ${t('statistics.bestScore')}: ${formatScore(lowerIsBetter ? min : max, unit, locale)}`}
       >
         <line x1={padding} y1={height - padding} x2={width - padding} y2={height - padding} stroke="var(--c-line)" />
         <polyline
@@ -342,13 +332,13 @@ function TrendChart({
         {points.map((point) => (
           <circle key={point.record.id} cx={point.x} cy={point.y} r="3.5" fill="var(--c-accent)">
             <title>
-              {point.record.score} {unit} · {new Date(point.record.playedAt).toLocaleDateString()}
+              {formatScore(point.record.score, unit, locale)} · {formatDate(point.record.playedAt)}
             </title>
           </circle>
         ))}
       </svg>
       <figcaption className="mt-1 text-[11px] text-muted">
-        {records.length} · {formatScore(min, unit)} – {formatScore(max, unit)}
+        {t('statistics.runsUnit', { count: records.length })} · {formatScore(min, unit, locale)} – {formatScore(max, unit, locale)}
       </figcaption>
     </figure>
   );

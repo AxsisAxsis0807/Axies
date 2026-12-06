@@ -2,10 +2,10 @@ import { Link, useParams } from 'react-router-dom';
 import { ArrowRight, Info, Play, Trophy } from 'lucide-react';
 import { useI18n } from '@/core/i18n';
 import { useAppData } from '@/core/storage/AppDataContext';
-import { categoryNameKey, deviceKey, difficultyKey, inputKey, rankKey } from '@/core/i18n/labels';
+import { categoryNameKey, deviceKey, difficultyKey, inputKey, rankKey, recordConditionLabel } from '@/core/i18n/labels';
 import { CATEGORY_META, GAME_CATALOG, getGameBySlug, resolveSettings } from '@/games/registry';
 import type { GameDefinition } from '@/games/registry';
-import { personalBest, scoreRank } from '@/core/scoring/records';
+import { latestConditionBest, scoreRank } from '@/core/scoring/records';
 import { formatDurationSeconds, formatScore } from '@/core/scoring/stats';
 import { usePageMeta } from '@/hooks/usePageMeta';
 import { PageHeader, Breadcrumbs } from '@/components/ui/PageHeader';
@@ -26,8 +26,7 @@ export default function GameDetailRoute() {
 function GameDetailPage({ game }: { game: GameDefinition }) {
   const { t } = useI18n();
   const { records, settings } = useAppData();
-  const lower = game.score.direction === 'lower';
-  const pb = personalBest(records.filter((record) => record.rulesVersion === game.rulesVersion), game.id, lower);
+  const pb = latestConditionBest(game, records);
   const rank = pb ? scoreRank(game, pb.score) : 'UNRANKED';
   const runs = records.filter((record) => record.gameId === game.id).length;
   const resolved = resolveSettings(game, settings.gameSettings[game.id]);
@@ -131,6 +130,7 @@ function GameDetailPage({ game }: { game: GameDefinition }) {
                 </div>
               </div>
             </div>
+            {pb ? <p className="mt-2 break-words text-[11px] text-muted">{t('result.conditions')}: {recordConditionLabel(game, pb, t)}</p> : null}
             <p className="mt-3 text-[11px] leading-relaxed text-muted">
               {t('game.provisionalRank')}
             </p>
