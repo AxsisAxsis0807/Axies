@@ -19,7 +19,9 @@ test('completes a Reaction Time run and records the score', async ({ page }) => 
     }
   }
 
-  await expect(page.getByText('Result', { exact: true })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText('Run complete', { exact: true })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole('heading', { level: 1, name: 'Reaction Time', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Run again', exact: true })).toBeVisible();
   await expect(page.getByText('New personal best')).toBeVisible();
   await expect(page.getByText('Valid trials')).toBeVisible();
 
