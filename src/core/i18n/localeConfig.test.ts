@@ -18,7 +18,8 @@ describe('locale negotiation', () => {
   });
   it('respects preference order and skips unavailable languages', () => {
     expect(matchPreferredLocale(['fr-CA', 'ja-JP', 'en-US'], targets)).toBe('fr');
-    expect(matchPreferredLocale(['fr-CA', 'ja-JP', 'en-US'], ENABLED_LOCALES)).toBe('ja');
+    expect(matchPreferredLocale(['fr-CA', 'ja-JP', 'en-US'], ENABLED_LOCALES)).toBe('fr');
+    expect(matchPreferredLocale(['xx-ZZ', 'ja-JP', 'en-US'], ENABLED_LOCALES)).toBe('ja');
     expect(matchPreferredLocale(['xx-ZZ'], ENABLED_LOCALES)).toBe('en');
     expect(matchPreferredLocale([], ENABLED_LOCALES)).toBe('en');
   });
@@ -28,6 +29,9 @@ describe('locale negotiation', () => {
     expect(resolveLocale('pt-BR', 'ja')).toBe('pt-BR');
     expect(resolveLocale('zh-Hant', 'zh-Hans')).toBe('zh-Hant');
     expect(resolveLocale('ko', 'ja')).toBe('ko');
+    expect(resolveLocale('de', 'fr')).toBe('de');
+    expect(resolveLocale('fr', 'de')).toBe('fr');
+    expect(matchPreferredLocale(['de-AT', 'en-US'], ENABLED_LOCALES)).toBe('de');
     expect(matchPreferredLocale(['ko-KR', 'en-US'], ENABLED_LOCALES)).toBe('ko');
     expect(matchPreferredLocale(['zh-CN', 'en-US'], ENABLED_LOCALES)).toBe('zh-Hans');
     expect(matchPreferredLocale(['zh-TW', 'en-US'], ENABLED_LOCALES)).toBe('zh-Hant');

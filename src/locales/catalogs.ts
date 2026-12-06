@@ -6,8 +6,10 @@ import { ptBR } from './pt-BR';
 import { zhHans } from './zh-Hans';
 import { zhHant } from './zh-Hant';
 import { ko } from './ko';
+import { de } from './de';
+import { fr } from './fr';
 
 /** Every enabled locale must provide every canonical message key. */
 export const CATALOGS: Record<Locale, Record<MessageKey, string>> = {
-  en, ja, es, 'pt-BR': ptBR, 'zh-Hans': zhHans, 'zh-Hant': zhHant, ko,
+  en, ja, es, 'pt-BR': ptBR, 'zh-Hans': zhHans, 'zh-Hant': zhHant, ko, de, fr,
 };

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { LANGUAGE_PREFERENCES } from '@/core/i18n/localeConfig';
 import {
   SCHEMA_VERSION,
   createInitialState,
@@ -31,10 +32,10 @@ const validRecord = {
 
 describe('sanitizeSettings', () => {
   it('preserves existing manual and system language choices', () => {
-    for (const language of ['en', 'ja', 'system']) {
+    for (const language of LANGUAGE_PREFERENCES) {
       expect(sanitizeSettings({ language }).language).toBe(language);
     }
-    expect(sanitizeSettings({ language: 'fr' }).language).toBe('system');
+    expect(sanitizeSettings({ language: 'xx-ZZ' }).language).toBe('system');
   });
   it('fills defaults and clamps volume', () => {
     const settings = sanitizeSettings({ volume: 4, theme: 'neon', language: 'xx' });

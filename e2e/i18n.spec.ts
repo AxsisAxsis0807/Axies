@@ -6,6 +6,7 @@ const routes = ['/', '/explore', '/leaderboards', '/statistics', '/profile', '/f
 const localeCases = [
   ['en-US', 'en'], ['ja-JP', 'ja'], ['es-MX', 'es'], ['pt-BR', 'pt-BR'],
   ['zh-CN', 'zh-Hans'], ['zh-TW', 'zh-Hant'], ['ko-KR', 'ko'],
+  ['de-DE', 'de'], ['fr-FR', 'fr'],
 ] as const;
 
 for (const [locale, expectedLang] of localeCases) {
@@ -113,3 +114,34 @@ test.describe('Korean device language', () => {
     await expect(page.getByText(/스페이스바를 누르거나 클릭 또는 터치하세요/)).toBeVisible();
   });
 });
+
+for (const [locale, expectedLang, home, settings, game, rules] of [
+  ['de-DE', 'de', 'Wähle ein Spiel', 'Einstellungen', 'Rhythmuspräzision', 'Drücke die Leertaste, klicke oder tippe'],
+  ['fr-FR', 'fr', 'Choisis un jeu', 'Paramètres', 'Précision rythmique', 'Appuie sur Espace, clique ou touche'],
+  ['fr-CA', 'fr', 'Choisis un jeu', 'Paramètres', 'Précision rythmique', 'Appuie sur Espace, clique ou touche'],
+] as const) {
+  test.describe(`European language: ${locale}`, () => {
+    test.use({ locale });
+    test('renders translated content and persists language changes at mobile width', async ({ page }) => {
+      await page.setViewportSize({ width: 320, height: 568 });
+      await page.goto('/');
+      await expect(page.locator('html')).toHaveAttribute('lang', expectedLang);
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText(home);
+      await page.goto('/games/beat-accuracy/play');
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText(game);
+      await expect(page.getByText(rules, { exact: false })).toBeVisible();
+      await page.goto('/settings');
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText(settings);
+      const picker = page.locator('#settings-language');
+      await expect(picker).toHaveValue('system');
+      const override = expectedLang === 'de' ? 'fr' : 'de';
+      await picker.selectOption(override);
+      await expect(page.locator('html')).toHaveAttribute('lang', override);
+      await page.reload();
+      await expect(picker).toHaveValue(override);
+      await expect(page.locator('html')).toHaveAttribute('lang', override);
+      await picker.selectOption('system');
+      await expect(page.locator('html')).toHaveAttribute('lang', expectedLang);
+    });
+  });
+}
