@@ -3,7 +3,11 @@ import { test, expect } from '@playwright/test';
 const routes = ['/', '/explore', '/leaderboards', '/statistics', '/profile', '/favorites',
   '/settings', '/help', '/about', '/games/reaction-time', '/games/beat-accuracy/play'];
 
-for (const locale of ['en-US', 'ja-JP', 'es-MX']) {
+const localeCases = [
+  ['en-US', 'en'], ['ja-JP', 'ja'], ['es-MX', 'es'], ['pt-BR', 'pt-BR'],
+] as const;
+
+for (const [locale, expectedLang] of localeCases) {
   test.describe(locale, () => {
     test.use({ locale });
     for (const width of [320, 390, 768, 1024, 1440]) {
@@ -11,7 +15,7 @@ for (const locale of ['en-US', 'ja-JP', 'es-MX']) {
         await page.setViewportSize({ width, height: 844 });
         for (const path of routes) {
           await page.goto(path);
-          await expect(page.locator('html')).toHaveAttribute('lang', locale.slice(0, 2));
+          await expect(page.locator('html')).toHaveAttribute('lang', expectedLang);
           await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
           await expect.poll(() => page.evaluate(() =>
             document.documentElement.scrollWidth - document.documentElement.clientWidth
@@ -48,5 +52,20 @@ test.describe('Spanish device language', () => {
     await page.goto('/games/beat-accuracy/play');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Precisión rítmica');
     await expect(page.getByText(/Pulsa Espacio, haz clic o toca/)).toBeVisible();
+  });
+});
+
+test.describe('Brazilian Portuguese device language', () => {
+  test.use({ locale: 'pt-BR' });
+  test('renders translated home, settings and game instructions', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.locator('html')).toHaveAttribute('lang', 'pt-BR');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Escolha um jogo');
+    await page.goto('/settings');
+    await expect(page.locator('#settings-language')).toHaveValue('system');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Configurações');
+    await page.goto('/games/beat-accuracy/play');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Precisão rítmica');
+    await expect(page.getByText(/Pressione Espaço, clique ou toque/)).toBeVisible();
   });
 });

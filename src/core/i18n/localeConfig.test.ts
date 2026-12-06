@@ -25,6 +25,8 @@ describe('locale negotiation', () => {
   it('prioritizes an enabled manual preference, and never enables an incomplete locale', () => {
     expect(resolveLocale('ja', 'en')).toBe('ja');
     expect(resolveLocale('es', 'ja')).toBe('es');
+    expect(resolveLocale('pt-BR', 'ja')).toBe('pt-BR');
+    expect(matchPreferredLocale(['pt-BR', 'en-US'], ENABLED_LOCALES)).toBe('pt-BR');
     expect(matchPreferredLocale(['es-MX', 'en-US'], ENABLED_LOCALES)).toBe('es');
     expect(resolveLocale('system', 'ja')).toBe('ja');
     expect(resolveLocale('ar', 'ja')).toBe('ja');
