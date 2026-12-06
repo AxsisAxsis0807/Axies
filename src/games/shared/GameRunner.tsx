@@ -39,6 +39,7 @@ export function GameRunner({ game, onExit }: { game: GameDefinition; onExit: () 
     resolveSettings(game, appSettings.gameSettings[game.id]),
   );
   const session = useGameSession();
+  const { finish: finishSession, sessionStartedAt } = session;
   const [hud, setHud] = useState<HudState>({});
   const [result, setResult] = useState<RunResult | null>(null);
   const [confirmExit, setConfirmExit] = useState(false);
@@ -58,7 +59,7 @@ export function GameRunner({ game, onExit }: { game: GameDefinition; onExit: () 
 
   const handleFinish = useCallback(
     (outcome: GameOutcome) => {
-      if (finished.current || !session.finish()) return;
+      if (finished.current || !finishSession()) return;
       finished.current = true;
 
       const inputMethod: RecordedInputMethod = outcome.inputMethod ?? 'unknown';
@@ -72,8 +73,8 @@ export function GameRunner({ game, onExit }: { game: GameDefinition; onExit: () 
       };
       const previousBest = bestInBucket(records, bucket, outcome.lowerIsBetter) ?? null;
       const newBest = !previousBest || isBetter(outcome.score, previousBest.score, outcome.lowerIsBetter);
-      const sessionMs = session.sessionStartedAt
-        ? Math.max(0, performance.now() - session.sessionStartedAt)
+      const sessionMs = sessionStartedAt !== null
+        ? Math.max(0, performance.now() - sessionStartedAt)
         : 0;
 
       const record: ScoreRecord = {
@@ -106,7 +107,7 @@ export function GameRunner({ game, onExit }: { game: GameDefinition; onExit: () 
       setResult({ outcome, record, previousBest, newBest, rank });
       if (newBest) sound.cue('best');
     },
-    [addRecord, deviceClass, game, records, session, settings, sound],
+    [addRecord, deviceClass, game, records, finishSession, sessionStartedAt, settings, sound],
   );
 
   const requestExit = () => {

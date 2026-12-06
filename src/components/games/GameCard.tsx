@@ -14,7 +14,7 @@ export function GameCard({ game }: { game: GameDefinition }) {
   const { t } = useI18n();
   const { records } = useAppData();
   const lower = game.score.direction === 'lower';
-  const pb = personalBest(records, game.id, lower);
+  const pb = personalBest(records.filter((record) => record.rulesVersion === game.rulesVersion), game.id, lower);
   const rank = pb ? scoreRank(game, pb.score) : 'UNRANKED';
   const name = t(game.nameKey);
   const detailPath = `/games/${game.slug}`;

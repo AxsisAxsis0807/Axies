@@ -27,7 +27,7 @@ function GameDetailPage({ game }: { game: GameDefinition }) {
   const { t } = useI18n();
   const { records, settings } = useAppData();
   const lower = game.score.direction === 'lower';
-  const pb = personalBest(records, game.id, lower);
+  const pb = personalBest(records.filter((record) => record.rulesVersion === game.rulesVersion), game.id, lower);
   const rank = pb ? scoreRank(game, pb.score) : 'UNRANKED';
   const runs = records.filter((record) => record.gameId === game.id).length;
   const resolved = resolveSettings(game, settings.gameSettings[game.id]);

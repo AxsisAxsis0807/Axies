@@ -44,7 +44,7 @@ export default function ProfilePage() {
 
   const ranked = GAME_CATALOG.map((game) => ({
     game,
-    record: personalBest(records, game.id, game.score.direction === 'lower'),
+    record: personalBest(records.filter((record) => record.rulesVersion === game.rulesVersion), game.id, game.score.direction === 'lower'),
   })).filter((entry) => Boolean(entry.record));
 
   const history = [...records].sort((a, b) => b.playedAt - a.playedAt).slice(0, 20);

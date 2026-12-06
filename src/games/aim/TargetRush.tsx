@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { GameRuntimeProps } from '@/games/registry';
 import { settingNumber } from '@/games/registry';
-import { inputMethodFromPointer, InputTracker } from '@/core/input/device';
+import { InputTracker } from '@/core/input/device';
 import { mean, stdDev } from '@/core/scoring/stats';
 import { monotonicNow } from '@/core/timing/clock';
 import { randomInt } from '@/games/shared/gameUtils';
@@ -106,7 +106,7 @@ export default function TargetRush({ settings, finish, setHud, sound, t }: GameR
       >
         <button
           type="button"
-          aria-label="Target"
+          aria-label={t('game.target.label')}
           onPointerDown={handleHit}
           className="absolute flex h-14 w-14 -translate-x-1/2 -translate-y-1/2 touch-manipulation items-center justify-center rounded-full border-[3px] transition-[left,top] duration-75"
           style={{

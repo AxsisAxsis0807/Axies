@@ -2,10 +2,10 @@ import { useMemo, useState } from 'react';
 import { BarChart3 } from 'lucide-react';
 import { useI18n } from '@/core/i18n';
 import { useAppData } from '@/core/storage/AppDataContext';
-import { CATEGORY_IDS, type ScoreRecord } from '@/core/types';
+import { CATEGORY_IDS, bucketKey, type ScoreRecord } from '@/core/types';
 import { categoryNameKey, inputKey, rankKey } from '@/core/i18n/labels';
 import { GAME_CATALOG, getGameById } from '@/games/registry';
-import { personalBest, scoreRank } from '@/core/scoring/records';
+import { personalBest, scoreRank, recordBucket } from '@/core/scoring/records';
 import { formatScore, mean, roundTo } from '@/core/scoring/stats';
 import { usePageMeta } from '@/hooks/usePageMeta';
 import { PageHeader } from '@/components/ui/PageHeader';
@@ -33,14 +33,15 @@ export default function StatisticsPage() {
     () =>
       GAME_CATALOG.map((game) => ({
         game,
-        record: personalBest(records, game.id, game.score.direction === 'lower'),
+        record: personalBest(records.filter((record) => record.rulesVersion === game.rulesVersion), game.id, game.score.direction === 'lower'),
       })).filter((entry): entry is { game: (typeof GAME_CATALOG)[number]; record: ScoreRecord } =>
         Boolean(entry.record),
       ),
     [records],
   );
 
-  const selectedRecords = useMemo(
+  const [bucketPreference, setBucketPreference] = useState('');
+  const gameRecords = useMemo(
     () =>
       records
         .filter((record) => record.gameId === selectedGameId)
@@ -48,6 +49,16 @@ export default function StatisticsPage() {
     [records, selectedGameId],
   );
 
+  const buckets = useMemo(() => {
+    const groups = new Map<string, ScoreRecord[]>();
+    for (const record of gameRecords) {
+      const key = bucketKey(recordBucket(record));
+      groups.set(key, [...(groups.get(key) ?? []), record]);
+    }
+    return [...groups.entries()];
+  }, [gameRecords]);
+  const chosenBucket = buckets.find(([key]) => key === bucketPreference) ?? buckets[buckets.length - 1];
+  const selectedRecords = useMemo(() => chosenBucket?.[1] ?? [], [chosenBucket]);
   const byInput = useMemo(() => {
     const map = new Map<string, ScoreRecord[]>();
     for (const record of selectedRecords) {
@@ -108,7 +119,7 @@ export default function StatisticsPage() {
                 id="stats-game"
                 label={t('statistics.selectGame')}
                 value={selectedGameId}
-                onChange={(event) => setSelectedGameId(event.target.value)}
+                onChange={(event) => { setSelectedGameId(event.target.value); setBucketPreference(''); }}
               >
                 {GAME_CATALOG.map((game) => (
                   <option key={game.id} value={game.id}>
@@ -119,13 +130,28 @@ export default function StatisticsPage() {
             </div>
           </div>
 
+          {buckets.length > 0 ? (
+            <div className="mt-3 min-w-0">
+              <Select id="stats-bucket" label={t('result.conditions')} value={chosenBucket?.[0] ?? ''} onChange={(event) => setBucketPreference(event.target.value)}>
+                {buckets.map(([key, list]) => {
+                  const record = list[0]!;
+                  const settings = selectedGame?.settings.map((setting) => {
+                    const value = record.settings[setting.id];
+                    const option = setting.options.find((item) => item.value === value);
+                    return `${t(setting.labelKey)}: ${option ? t(option.labelKey) : String(value ?? '—')}`;
+                  }).join(' / ');
+                  return <option key={key} value={key}>{t(inputKey(record.inputMethod))} / {record.rulesVersion} / {record.durationSec}s / {settings}</option>;
+                })}
+              </Select>
+            </div>
+          ) : null}
           {selectedGame ? <TrendChart records={selectedRecords} lowerIsBetter={selectedGame.score.direction === 'lower'} unit={selectedGame.score.unit} /> : null}
 
           <div className="mt-3 grid grid-cols-3 gap-2 text-center">
             <div className="rounded-lg bg-surface px-2 py-2">
               <div className="text-[11px] text-muted">{t('statistics.avgScore')}</div>
               <div className="text-sm font-semibold tabular">
-                {formatScore(roundTo(mean(selectedRecords.map((r) => r.score)), 2), selectedGame?.score.unit ?? '')}
+                {selectedRecords.length ? formatScore(roundTo(mean(selectedRecords.map((r) => r.score)), 2), selectedGame?.score.unit ?? '') : '—'}
               </div>
             </div>
             <div className="rounded-lg bg-surface px-2 py-2">

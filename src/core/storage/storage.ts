@@ -74,7 +74,7 @@ export function readBackup(): AppState | null {
   try {
     const raw = storage.getItem(BACKUP_KEY);
     if (!raw) return null;
-    return sanitizeState(JSON.parse(raw));
+    return parseImport(raw);
   } catch {
     return null;
   }
@@ -123,7 +123,9 @@ export function buildExport(state: AppState): ExportPayload {
 export const MAX_IMPORT_BYTES = 8 * 1024 * 1024;
 
 export function parseImport(text: string): AppState | null {
-  if (text.length > MAX_IMPORT_BYTES || new TextEncoder().encode(text).byteLength > MAX_IMPORT_BYTES) return null;
+  if (text.length > MAX_IMPORT_BYTES) return null;
+  // Blob computes UTF-8 bytes in browsers and the test environment.
+  if (new Blob([text]).size > MAX_IMPORT_BYTES) return null;
   try {
     const parsed: unknown = JSON.parse(text);
     if (typeof parsed !== 'object' || parsed === null) return null;

@@ -79,7 +79,13 @@ export function useGameSession(): GameSession {
   }, [clearTimers, transition]);
 
   const finish = useCallback(() => {
-    if (phaseRef.current !== 'playing' || document.visibilityState === 'hidden') return false;
+    if (phaseRef.current !== 'playing') return false;
+    if (document.visibilityState === 'hidden') {
+      clearTimers();
+      setInvalidReason('background');
+      transition('invalid');
+      return false;
+    }
     clearTimers();
     transition('result');
     return true;

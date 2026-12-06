@@ -54,3 +54,19 @@ test('aborts an active run without saving', async ({ page }) => {
   const stored = await page.evaluate(() => localStorage.getItem('axies.state.v1'));
   expect(stored === null || !stored.includes('tapspeed')).toBe(true);
 });
+
+test('Tap Speed ends at the selected duration and records mixed input', async ({ page }) => {
+  await page.goto('/games/tap-speed/play');
+  await page.locator('details summary').click();
+  await page.locator('#setting-duration').selectOption('5');
+  await page.getByRole('button', { name: 'Start', exact: true }).click();
+  const panel = page.getByRole('button', { name: 'Tap here or press Space.' });
+  await expect(panel).toBeVisible({ timeout: 10000 });
+  await panel.click();
+  await page.keyboard.press('Space');
+  await expect(page.getByText('Run complete', { exact: true })).toBeVisible({ timeout: 10000 });
+  const records = await page.evaluate(() => JSON.parse(localStorage.getItem('axies.state.v1') ?? '{}').records ?? []);
+  expect(records).toHaveLength(1);
+  expect(records[0]).toMatchObject({ gameId: 'tapspeed', inputMethod: 'mixed', durationSec: 5, validTrials: 2, rulesVersion: '1.1.0' });
+  expect(records[0].sessionMs).toBeLessThan(9000);
+});

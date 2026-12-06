@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { LANGUAGE_PREFERENCES } from '@/core/i18n/localeConfig';
 import {
   SCHEMA_VERSION,
@@ -7,7 +7,7 @@ import {
   sanitizeSettings,
   sanitizeState,
 } from '@/core/storage/schema';
-import { buildExport, parseImport } from '@/core/storage/storage';
+import { buildExport, parseImport, writeBackup, BACKUP_KEY, readBackup } from '@/core/storage/storage';
 
 const validRecord = {
   id: 'r1',
@@ -123,5 +123,22 @@ describe('strict import and metric safety', () => {
   });
   it('does not accept inherited metric labels', () => {
     expect(sanitizeRecord({ ...validRecord, metrics: [{ key: 'x', labelKey: 'toString', value: 1 }] })?.metrics).toEqual([]);
+  });
+});
+
+describe('backup write verification', () => {
+  it('does not report a backup if its write fails', () => {
+    const original = Storage.prototype.setItem;
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (this: Storage, key: string, value: string) {
+      if (key === BACKUP_KEY) throw new DOMException('Quota', 'QuotaExceededError');
+      return original.call(this, key, value);
+    });
+    expect(writeBackup(createInitialState())).toBe(false);
+    expect(readBackup()).toBeNull();
+  });
+  it('can round-trip a valid backup', () => {
+    const state = createInitialState();
+    expect(writeBackup(state)).toBe(true);
+    expect(readBackup()).toEqual(state);
   });
 });
