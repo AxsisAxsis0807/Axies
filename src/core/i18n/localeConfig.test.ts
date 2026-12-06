@@ -6,6 +6,10 @@ import {
 
 describe('locale negotiation', () => {
   const targets = LOCALE_TARGETS.map((item) => item.id);
+  it('enables every primary target exactly once', () => {
+    expect([...ENABLED_LOCALES].sort()).toEqual([...targets].sort());
+    expect(new Set(ENABLED_LOCALES).size).toBe(15);
+  });
   it.each([
     ['en-GB', 'en'], ['ja-JP', 'ja'], ['es-MX', 'es'], ['pt-BR', 'pt-BR'],
     ['zh-CN', 'zh-Hans'], ['zh-TW', 'zh-Hant'], ['zh-HK', 'zh-Hant'],
@@ -51,6 +55,10 @@ describe('locale negotiation', () => {
     expect(matchPreferredLocale(['ar-SA', 'en-US'], ENABLED_LOCALES)).toBe('ar');
     expect(matchPreferredLocale(['ar-EG', 'en-US'], ENABLED_LOCALES)).toBe('ar');
     expect(localeDirection('hi')).toBe('ltr');
+    expect(resolveLocale('tr', 'ja')).toBe('tr');
+    expect(resolveLocale('vi', 'ja')).toBe('vi');
+    expect(matchPreferredLocale(['tr-TR', 'en-US'], ENABLED_LOCALES)).toBe('tr');
+    expect(matchPreferredLocale(['vi-VN', 'en-US'], ENABLED_LOCALES)).toBe('vi');
     expect(localeDirection('ar')).toBe('rtl');
     expect(localeDirection('ja')).toBe('ltr');
   });

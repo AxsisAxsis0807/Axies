@@ -12,8 +12,10 @@ import { ru } from './ru';
 import { id } from './id';
 import { hi } from './hi';
 import { ar } from './ar';
+import { tr } from './tr';
+import { vi } from './vi';
 
 /** Every enabled locale must provide every canonical message key. */
 export const CATALOGS: Record<Locale, Record<MessageKey, string>> = {
-  en, ja, es, 'pt-BR': ptBR, 'zh-Hans': zhHans, 'zh-Hant': zhHant, ko, de, fr, ru, id, hi, ar,
+  en, ja, es, 'pt-BR': ptBR, 'zh-Hans': zhHans, 'zh-Hant': zhHant, ko, de, fr, ru, id, hi, ar, tr, vi,
 };

@@ -19,7 +19,7 @@ export const LOCALE_TARGETS = [
 
 export type TargetLocale = (typeof LOCALE_TARGETS)[number]['id'];
 // Keep disabled locales out of the UI and persisted settings until their catalogs are ready.
-export const ENABLED_LOCALES = ['en', 'ja', 'es', 'pt-BR', 'zh-Hans', 'zh-Hant', 'ko', 'de', 'fr', 'ru', 'id', 'hi', 'ar'] as const satisfies readonly TargetLocale[];
+export const ENABLED_LOCALES = ['en', 'ja', 'es', 'pt-BR', 'zh-Hans', 'zh-Hant', 'ko', 'de', 'fr', 'ru', 'id', 'hi', 'ar', 'tr', 'vi'] as const satisfies readonly TargetLocale[];
 export type Locale = (typeof ENABLED_LOCALES)[number];
 export const LANGUAGE_PREFERENCES = ['system', ...ENABLED_LOCALES] as const;
 export type LanguagePreference = (typeof LANGUAGE_PREFERENCES)[number];
