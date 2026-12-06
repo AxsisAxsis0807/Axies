@@ -11,3 +11,5 @@ Owner-approved 15 primary target locales; expand to 47 later. The draft branch h
 Arabic uses Modern Standard Arabic. The document direction is RTL, while physical keybind and gameplay lane order remains LTR. The draft includes explicit direction and four-lane geometry regression checks; full RTL visual and Arabic font shaping validation is still required.
 
 All 15 target locales now have five viewport regression cases across 11 principal routes (825 route/locale/width combinations). These checks verify visible headings, document language and direction, and document overflow. They are not exhaustive visual tests. Preserve the full matrix and complete the final CI before merge.
+
+Runtime language catalogs are dynamically imported and cached. English remains the synchronous fallback; initial non-English load shows a neutral loading state, switching keeps the previous complete locale until the requested chunk is ready, and chunk failure offers retry. This requires built-artifact network/visual verification; do not infer cold-load or memory gains solely from code.
