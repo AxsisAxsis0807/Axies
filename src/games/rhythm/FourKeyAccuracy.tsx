@@ -12,6 +12,10 @@ import { cn } from '@/utils/cn';
 const HIT_WINDOW_MS = 180;
 const APPROACH_MS = 1100;
 const PLAYFIELD_HEIGHT = 300;
+const PLAYFIELD_BORDER = 1;
+const LINE_BOTTOM = 30;
+const LINE_HEIGHT = 2;
+const NOTE_HEIGHT = 12;
 const NOTE_COUNT = 24;
 
 interface ChartNote {
@@ -90,7 +94,9 @@ export default function FourKeyAccuracy({ settings, finish, setHud, sound, t }: 
         const element = noteEls.current.get(note.id);
         if (!element) continue;
         const remaining = note.time - now;
-        const y = PLAYFIELD_HEIGHT - 30 - (remaining / APPROACH_MS) * PLAYFIELD_HEIGHT;
+        // Position the note centre on the judgement line at exactly zero time error.
+        const lineCenter = PLAYFIELD_HEIGHT - 2 * PLAYFIELD_BORDER - LINE_BOTTOM - LINE_HEIGHT / 2;
+        const y = lineCenter - NOTE_HEIGHT / 2 - (remaining / APPROACH_MS) * PLAYFIELD_HEIGHT;
         element.style.transform = `translateY(${y.toFixed(1)}px)`;
         if (remaining < -HIT_WINDOW_MS && !note.hit && !note.missed) {
           note.missed = true;
@@ -204,13 +210,15 @@ export default function FourKeyAccuracy({ settings, finish, setHud, sound, t }: 
             )}
             style={{
               height: PLAYFIELD_HEIGHT,
+              boxSizing: 'border-box',
+              borderWidth: PLAYFIELD_BORDER,
               backgroundColor: 'var(--c-bg)',
               touchAction: 'manipulation',
             }}
           >
             <span
-              className="absolute inset-x-0 bottom-[30px] h-[2px]"
-              style={{ backgroundColor: 'var(--c-muted)' }}
+              className="absolute inset-x-0"
+              style={{ bottom: LINE_BOTTOM, height: LINE_HEIGHT, backgroundColor: 'var(--c-muted)' }}
               aria-hidden="true"
             />
             <span className="absolute inset-x-0 bottom-1 text-center text-[10px] text-muted">
@@ -226,9 +234,10 @@ export default function FourKeyAccuracy({ settings, finish, setHud, sound, t }: 
                     if (element) noteEls.current.set(note.id, element);
                     else noteEls.current.delete(note.id);
                   }}
-                  className="absolute left-1 right-1 h-3 rounded-[3px]"
+                  className="absolute left-1 right-1 rounded-[3px]"
                   style={{
                     top: 0,
+                    height: NOTE_HEIGHT,
                     transform: 'translateY(-40px)',
                     backgroundColor: 'var(--c-accent)',
                     willChange: 'transform',

@@ -84,6 +84,7 @@ export const GAME_CATALOG: GameDefinition[] = [
   {
     ...base,
     id: 'beat',
+    gameVersion: '1.0.1',
     slug: 'beat-accuracy',
     nameKey: 'game.beat.name',
     taglineKey: 'game.beat.tagline',
@@ -163,6 +164,7 @@ export const GAME_CATALOG: GameDefinition[] = [
   {
     ...base,
     id: 'fourkey',
+    gameVersion: '1.0.1',
     slug: 'four-key-accuracy',
     nameKey: 'game.fourkey.name',
     taglineKey: 'game.fourkey.tagline',

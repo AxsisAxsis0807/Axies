@@ -17,6 +17,8 @@ export default function BeatAccuracy({ settings, finish, setHud, sound, t }: Gam
   const interval = 60000 / bpm;
   const [base] = useState(() => monotonicNow());
   const [hits, setHits] = useState(0);
+  const [remainingBeats, setRemainingBeats] = useState(rounds);
+  const elapsedBeatsRef = useRef(0);
   const [lastError, setLastError] = useState<number | null>(null);
   const [flash, setFlash] = useState<'hit' | 'miss' | null>(null);
 
@@ -117,7 +119,12 @@ export default function BeatAccuracy({ settings, finish, setHud, sound, t }: Gam
     const stop = startRafLoop((now) => {
       const sweepStart = firstBeat - interval / 2;
       const elapsed = now - sweepStart;
-      const position = (((elapsed / interval) % 1) + 1) % 1;
+      const position = elapsed <= 0 ? 0 : elapsed >= rounds * interval ? 1 : (elapsed / interval) % 1;
+      const elapsedBeats = Math.min(rounds, Math.max(0, Math.floor((now - firstBeat - HIT_WINDOW_MS) / interval) + 1));
+      if (elapsedBeats !== elapsedBeatsRef.current) {
+        elapsedBeatsRef.current = elapsedBeats;
+        setRemainingBeats(rounds - elapsedBeats);
+      }
       if (markerRef.current) {
         markerRef.current.style.left = `${(position * 100).toFixed(2)}%`;
       }
@@ -151,8 +158,6 @@ export default function BeatAccuracy({ settings, finish, setHud, sound, t }: Gam
     }
     return false;
   });
-
-  const remainingBeats = Math.max(0, rounds - hits);
 
   return (
     <div className="flex min-h-[320px] select-none flex-col items-center justify-center gap-5">
@@ -205,7 +210,7 @@ export default function BeatAccuracy({ settings, finish, setHud, sound, t }: Gam
           <div className="text-[11px] text-muted">{t('game.beat.lastError')}</div>
         </div>
         <div>
-          <div className="text-2xl font-bold tabular">{remainingBeats}</div>
+          <div className="text-2xl font-bold tabular" data-testid="beats-remaining">{remainingBeats}</div>
           <div className="text-[11px] text-muted">{t('game.beat.left')}</div>
         </div>
       </div>

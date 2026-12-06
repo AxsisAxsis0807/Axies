@@ -147,3 +147,6 @@ Beat Accuracy now uses mean absolute error as originally specified. Input attrib
 A wrong selection consumes one round, as the user-facing rules already specify, and records the actual input method. The next grid appears after feedback. Each round contributes response time once. Old records retain their original rules and values. This does not settle the remaining cross-game throughput or hit-coverage specification questions.
 
 Visual Memory and Command Input also use rules 1.2.0 after duplicate/rapid-input correctness fixes. The mathematical score definitions are unchanged and historical results are not recomputed.
+
+## Rhythm presentation repair
+Beat lead-in no longer displays phantom sweeps and remaining beats count elapsed judgement windows, independent of hits. Four-Key notes are centred on the physical judgement line at their scheduled time. Scoring windows and formulas unchanged; gameVersion 1.0.1 for both. Deterministic runtime tests cover hits, boundary inputs, duplicates, missed notes, stray presses and all six two-lane chords. These are simulated-clock tests, not hardware latency measurements.
