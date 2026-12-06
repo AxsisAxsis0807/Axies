@@ -97,6 +97,13 @@ export const en = {
     'AXIES measures your performance on browser-based tests. It cannot correct for device or browser input latency.',
   'footer.repo': 'Repository',
 
+  'library.title': 'Pick a game',
+  'library.subtitle': 'Choose a game and start playing.',
+  'library.search': 'Search games',
+  'library.details': 'Details',
+  'library.detailsFor': 'Details for {name}',
+  'library.advanced': 'More filters',
+
   'home.heroEyebrow': 'THE GAMER SKILL LAB',
   'home.heroTitle1': 'Play. Measure.',
   'home.heroTitle2': 'Master.',

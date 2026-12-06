@@ -95,6 +95,13 @@ export const ja: Record<MessageKey, string> = {
     'AXIESはブラウザ上でのパフォーマンスを測定します。端末やブラウザの入力遅延を補正することはできません。',
   'footer.repo': 'リポジトリ',
 
+  'library.title': 'ゲームで遊ぼう',
+  'library.subtitle': '好きなゲームを選んですぐに遊ぼう。',
+  'library.search': 'ゲームを検索',
+  'library.details': '詳細',
+  'library.detailsFor': '{name}の詳細',
+  'library.advanced': '詳細な絞り込み',
+
   'home.heroEyebrow': 'THE GAMER SKILL LAB',
   'home.heroTitle1': 'Play. Measure.',
   'home.heroTitle2': 'Master.',

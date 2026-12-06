@@ -185,9 +185,8 @@ export function GameRunner({ game, onExit }: { game: GameDefinition; onExit: () 
 
         {session.phase === 'ready' ? (
           <Card className="p-5">
-            <h2 className="text-base font-semibold">{t('play.ready')}</h2>
-            <p className="mt-1 text-sm text-muted">{t('play.readyBody')}</p>
-            <div className="mt-4 rounded-control bg-surface p-3.5">
+            <h2 className="text-lg font-semibold">{t(game.taglineKey)}</h2>
+            <div className="mt-3 rounded-control bg-surface p-3.5">
               <h3 className="text-xs font-semibold uppercase tracking-wider text-muted">
                 {t('common.rules')}
               </h3>
@@ -195,11 +194,11 @@ export function GameRunner({ game, onExit }: { game: GameDefinition; onExit: () 
             </div>
 
             {game.settings.length > 0 ? (
-              <div className="mt-4">
-                <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted">
+              <details className="mt-4">
+                <summary className="cursor-pointer rounded-control py-2 text-sm font-semibold text-muted">
                   {t('common.gameSettings')}
-                </h3>
-                <div className="grid gap-3 sm:grid-cols-2">
+                </summary>
+                <div className="mt-2 grid gap-3 sm:grid-cols-2">
                   {game.settings.map((setting) => (
                     <Select
                       key={setting.id}
@@ -216,11 +215,11 @@ export function GameRunner({ game, onExit }: { game: GameDefinition; onExit: () 
                     </Select>
                   ))}
                 </div>
-              </div>
+              </details>
             ) : null}
 
-            <div className="mt-5 flex flex-wrap items-center gap-2">
-              <Button variant="primary" size="lg" onClick={session.start}>
+            <div className="mt-5 flex flex-col gap-2">
+              <Button variant="primary" size="lg" className="w-full" onClick={session.start}>
                 <Play size={17} aria-hidden="true" />
                 {t('play.start')}
               </Button>
