@@ -8,6 +8,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
+import { withStorageWriteLock } from '@/core/storage/writeLock';
 import type { GameSettings, ScoreRecord } from '@/core/types';
 import type { AppState, Profile, Settings } from '@/core/storage/schema';
 import {
@@ -39,6 +40,8 @@ interface AppDataValue {
   records: ScoreRecord[];
   favorites: string[];
   storageOk: boolean;
+  storagePending: boolean;
+  storageBusy: boolean;
   recoveredFromBackup: boolean;
   backupAvailable: boolean;
   updateSettings: (patch: Partial<Settings>) => void;
@@ -48,11 +51,11 @@ interface AppDataValue {
   addRecord: (record: ScoreRecord) => void;
   toggleFavorite: (gameId: string) => boolean;
   exportData: () => void;
-  importData: (text: string) => boolean;
-  restoreBackup: () => boolean;
+  importData: (text: string) => Promise<boolean>;
+  restoreBackup: () => Promise<boolean>;
   recoveryAvailable: boolean;
   exportRecovery: () => boolean;
-  clearAll: () => boolean;
+  clearAll: () => Promise<boolean>;
 }
 
 const AppDataContext = createContext<AppDataValue | null>(null);
@@ -60,6 +63,10 @@ const AppDataContext = createContext<AppDataValue | null>(null);
 export function AppDataProvider({ children }: { children: ReactNode }) {
   const [initial] = useState(() => loadState());
   const [state, setState] = useState<AppState>(initial.state);
+  const stateRef = useRef(state);
+  const busyRef = useRef(false);
+  const [storageBusy, setStorageBusy] = useState(false);
+  const [storagePending, setStoragePending] = useState(false);
   const [storageOk, setStorageOk] = useState(initial.storageOk);
   const [recoveredFromBackup] = useState(initial.recoveredFromBackup);
   const [backupAvailable, setBackupAvailable] = useState(() => readBackup() !== null);
@@ -67,14 +74,34 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
   const primaryRaw = useRef(initial.primaryRaw);
   const [recoveryAvailable, setRecoveryAvailable] = useState(() => getRecoveryRaw() !== null);
 
-  // Persist after any change. Failures are surfaced through `storageOk`.
+  // Update the ref synchronously so a queued destructive operation cannot erase a newer edit.
+  const updateState = useCallback((update: (previous: AppState) => AppState) => {
+    const next = update(stateRef.current);
+    stateRef.current = next;
+    setStoragePending(true);
+    setState(next);
+  }, []);
+
   useEffect(() => {
     if (lastPersisted.current === state) return;
-    if (primaryRaw.current === undefined) { setStorageOk(false); return; }
-    const result = persistState(state, primaryRaw.current);
-    if (result.ok && result.raw !== undefined) { lastPersisted.current = state; primaryRaw.current = result.raw; }
-    setStorageOk(result.ok);
-    if (result.reason === 'parse') setRecoveryAvailable(getRecoveryRaw() !== null);
+    let current = true;
+    void withStorageWriteLock(() => {
+      if (!current || stateRef.current !== state) return false;
+      if (primaryRaw.current === undefined) return false;
+      const result = persistState(state, primaryRaw.current);
+      if (result.ok && result.raw !== undefined) {
+        lastPersisted.current = state;
+        primaryRaw.current = result.raw;
+      }
+      if (result.reason === 'parse') setRecoveryAvailable(getRecoveryRaw() !== null);
+      return result.ok;
+    }, false).then(ok => {
+      if (current && stateRef.current === state) {
+        setStorageOk(ok);
+        setStoragePending(false);
+      }
+    });
+    return () => { current = false; };
   }, [state]);
 
   // Notify a stale tab immediately, without replacing its unsaved session data.
@@ -125,23 +152,23 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
   }, [state.settings.focusRings]);
 
   const updateSettings = useCallback((patch: Partial<Settings>) => {
-    setState((prev) => ({
+    updateState((prev) => ({
       ...prev,
       settings: { ...prev.settings, ...patch },
       updatedAt: Date.now(),
     }));
-  }, []);
+  }, [updateState]);
 
   const resetSettings = useCallback(() => {
-    setState((prev) => ({
+    updateState((prev) => ({
       ...prev,
       settings: createDefaultSettings(),
       updatedAt: Date.now(),
     }));
-  }, []);
+  }, [updateState]);
 
   const setGameSettings = useCallback((gameId: string, settings: GameSettings) => {
-    setState((prev) => ({
+    updateState((prev) => ({
       ...prev,
       settings: {
         ...prev.settings,
@@ -152,10 +179,10 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
       },
       updatedAt: Date.now(),
     }));
-  }, []);
+  }, [updateState]);
 
   const saveProfile = useCallback((profile: Profile) => {
-    setState((prev) => ({
+    updateState((prev) => ({
       ...prev,
       profile: {
         displayName: profile.displayName.trim().slice(0, 32),
@@ -163,19 +190,19 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
       },
       updatedAt: Date.now(),
     }));
-  }, []);
+  }, [updateState]);
 
   const addRecord = useCallback((record: ScoreRecord) => {
-    setState((prev) => ({
+    updateState((prev) => ({
       ...prev,
       records: [...prev.records, record].slice(-MAX_RECORDS),
       updatedAt: Date.now(),
     }));
-  }, []);
+  }, [updateState]);
 
   const toggleFavorite = useCallback((gameId: string) => {
     let added = false;
-    setState((prev) => {
+    updateState((prev) => {
       const exists = prev.favorites.includes(gameId);
       added = !exists;
       return {
@@ -187,59 +214,71 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
       };
     });
     return added;
-  }, []);
+  }, [updateState]);
 
   const exportData = useCallback(() => {
-    downloadExport(state);
-  }, [state]);
+    downloadExport(stateRef.current);
+  }, []);
 
-  const importData = useCallback((text: string) => {
+  const applyReplacement = useCallback((replacement: AppState, raw: string | null) => {
+    primaryRaw.current = raw;
+    stateRef.current = replacement;
+    lastPersisted.current = replacement;
+    setState(replacement);
+    setStoragePending(false);
+    setStorageOk(true);
+    setBackupAvailable(readBackup() !== null);
+    setRecoveryAvailable(getRecoveryRaw() !== null);
+  }, []);
+
+  const exclusiveAction = useCallback(async (action: (current: AppState, raw: string | null) => boolean) => {
+    if (busyRef.current) return false;
+    busyRef.current = true;
+    setStorageBusy(true);
+    const snapshot = stateRef.current;
+    try {
+      return await withStorageWriteLock(() => {
+        if (stateRef.current !== snapshot || primaryRaw.current === undefined) return false;
+        return action(snapshot, primaryRaw.current);
+      }, false);
+    } finally {
+      busyRef.current = false;
+      setStorageBusy(false);
+    }
+  }, []);
+
+  const importData = useCallback(async (text: string) => {
     const next = parseImport(text);
     if (!next) return false;
-    if (primaryRaw.current === undefined) return false;
-    const replacement = { ...next, updatedAt: Date.now() };
-    const result = replaceStateWithBackup(state, replacement, primaryRaw.current);
-    if (!result.ok || result.raw === undefined) { setBackupAvailable(readBackup() !== null); return false; }
-    primaryRaw.current = result.raw;
-    setBackupAvailable(true);
-    lastPersisted.current = replacement;
-    setStorageOk(true);
-    setRecoveryAvailable(getRecoveryRaw() !== null);
-    setState(replacement);
-    return true;
-  }, [state]);
+    return exclusiveAction((current, raw) => {
+      const replacement = { ...next, updatedAt: Date.now() };
+      const result = replaceStateWithBackup(current, replacement, raw);
+      if (!result.ok || result.raw === undefined) { setBackupAvailable(readBackup() !== null); return false; }
+      applyReplacement(replacement, result.raw);
+      return true;
+    });
+  }, [exclusiveAction, applyReplacement]);
 
-  const restoreBackup = useCallback(() => {
+  const restoreBackup = useCallback(() => exclusiveAction((current, raw) => {
     const backup = readBackup();
-    if (!backup || primaryRaw.current === undefined) return false;
+    if (!backup) return false;
     const replacement = { ...backup, updatedAt: Date.now() };
-    const result = replaceStateWithBackup(state, replacement, primaryRaw.current);
+    const result = replaceStateWithBackup(current, replacement, raw);
     if (!result.ok || result.raw === undefined) return false;
-    primaryRaw.current = result.raw;
-    setBackupAvailable(true);
-    lastPersisted.current = replacement;
-    setStorageOk(true);
-    setRecoveryAvailable(getRecoveryRaw() !== null);
-    setState(replacement);
+    applyReplacement(replacement, result.raw);
     return true;
-  }, [state]);
+  }), [exclusiveAction, applyReplacement]);
 
-  const clearAll = useCallback(() => {
-    if (primaryRaw.current === undefined || !removeStoredState(primaryRaw.current)) {
+  const clearAll = useCallback(() => exclusiveAction((_current, raw) => {
+    if (!removeStoredState(raw)) {
       setStorageOk(false);
       setBackupAvailable(readBackup() !== null);
       setRecoveryAvailable(getRecoveryRaw() !== null);
       return false;
     }
-    const empty = createInitialState();
-    primaryRaw.current = null;
-    lastPersisted.current = empty;
-    setState(empty);
-    setBackupAvailable(false);
-    setRecoveryAvailable(false);
-    setStorageOk(true);
+    applyReplacement(createInitialState(), null);
     return true;
-  }, []);
+  }), [exclusiveAction, applyReplacement]);
 
   const value = useMemo<AppDataValue>(
     () => ({
@@ -249,6 +288,8 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
       records: state.records,
       favorites: state.favorites,
       storageOk,
+      storagePending,
+      storageBusy,
       recoveredFromBackup,
       backupAvailable,
       updateSettings,
@@ -267,6 +308,8 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
     [
       state,
       storageOk,
+      storagePending,
+      storageBusy,
       recoveredFromBackup,
       backupAvailable,
       updateSettings,

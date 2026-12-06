@@ -25,6 +25,7 @@ test('completes a Reaction Time run and records the score', async ({ page }) => 
   await expect(page.getByText('New personal best')).toBeVisible();
   await expect(page.getByText('Valid trials')).toBeVisible();
 
+  await expect(page.getByText('Saved to this device.', { exact: true })).toBeVisible();
   const stored = await page.evaluate(() => localStorage.getItem('axies.state.v1'));
   expect(stored).not.toBeNull();
   expect(stored).toContain('reaction');
@@ -65,6 +66,7 @@ test('Tap Speed ends at the selected duration and records mixed input', async ({
   await panel.click();
   await page.keyboard.press('Space');
   await expect(page.getByText('Run complete', { exact: true })).toBeVisible({ timeout: 10000 });
+  await expect(page.getByText('Saved to this device.', { exact: true })).toBeVisible();
   const records = await page.evaluate(() => JSON.parse(localStorage.getItem('axies.state.v1') ?? '{}').records ?? []);
   expect(records).toHaveLength(1);
   expect(records[0]).toMatchObject({ gameId: 'tapspeed', inputMethod: 'mixed', durationSec: 5, validTrials: 2, rulesVersion: '1.1.0' });

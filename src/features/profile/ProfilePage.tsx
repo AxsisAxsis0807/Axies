@@ -23,6 +23,8 @@ export default function ProfilePage() {
     records,
     favorites,
     storageOk,
+    storagePending,
+    storageBusy,
     backupAvailable,
     exportData,
     importData,
@@ -59,7 +61,7 @@ export default function ProfilePage() {
     setImporting(true);
     try {
       const text = await file.text();
-      if (importData(text)) {
+      if (await importData(text)) {
         push(t('profile.importSuccess'));
       } else {
         push(t('profile.importError'));
@@ -152,7 +154,7 @@ export default function ProfilePage() {
                 {t('profile.storageTitle')}
               </span>
               <span style={{ color: storageOk ? 'var(--c-success)' : 'var(--c-danger)' }}>
-                {storageOk ? t('profile.storageAvailable') : t('profile.storageUnavailable')}
+                {storagePending ? t('common.loading') : storageOk ? t('profile.storageAvailable') : t('profile.storageUnavailable')}
               </span>
             </div>
             <div className="flex items-center justify-between gap-2">
@@ -269,7 +271,7 @@ export default function ProfilePage() {
                 <Download size={15} aria-hidden="true" />
                 {t('profile.exportData')}
               </Button>
-              <Button onClick={() => fileInput.current?.click()} disabled={importing}>
+              <Button onClick={() => fileInput.current?.click()} disabled={importing || storageBusy}>
                 <Upload size={15} aria-hidden="true" />
                 {t('profile.importData')}
               </Button>
@@ -289,14 +291,15 @@ export default function ProfilePage() {
               ) : null}
               {backupAvailable ? (
                 <Button
-                  onClick={() => {
-                    if (restoreBackup()) push(t('toast.imported')); else push(t('profile.importError'));
+                  disabled={storageBusy}
+                  onClick={async () => {
+                    if (await restoreBackup()) push(t('toast.imported')); else push(t('profile.importError'));
                   }}
                 >
                   {t('common.restoreBackup')}
                 </Button>
               ) : null}
-              <Button variant="danger" onClick={() => setDeleteOpen(true)}>
+              <Button variant="danger" disabled={storageBusy} onClick={() => setDeleteOpen(true)}>
                 <Trash2 size={15} aria-hidden="true" />
                 {t('profile.deleteData')}
               </Button>
@@ -315,8 +318,9 @@ export default function ProfilePage() {
             <Button onClick={() => setDeleteOpen(false)}>{t('common.cancel')}</Button>
             <Button
               variant="danger"
-              onClick={() => {
-                if (!clearAll()) { push(t('toast.storageError')); return; }
+              disabled={storageBusy}
+              onClick={async () => {
+                if (!(await clearAll())) { push(t('toast.storageError')); return; }
                 setName('');
                 setAvatar(AVATARS[0]);
                 setDeleteOpen(false);

@@ -34,7 +34,7 @@ function recordDuration(game: GameDefinition, settings: GameSettings): number {
 
 export function GameRunner({ game, onExit }: { game: GameDefinition; onExit: () => void }) {
   const { t } = useI18n();
-  const { settings: appSettings, setGameSettings, addRecord, records, storageOk } = useAppData();
+  const { settings: appSettings, setGameSettings, addRecord, records, storageOk, storagePending } = useAppData();
   const [settings, setSettings] = useState<GameSettings>(() =>
     resolveSettings(game, appSettings.gameSettings[game.id]),
   );
@@ -339,7 +339,7 @@ export function GameRunner({ game, onExit }: { game: GameDefinition; onExit: () 
           </Card>
         ) : null}
 
-        {!storageOk && session.phase === 'result' ? (
+        {!storageOk && !storagePending && session.phase === 'result' ? (
           <p className="mt-3 text-center text-xs" style={{ color: 'var(--c-warning)' }}>
             {t('result.saveFailed')}
           </p>

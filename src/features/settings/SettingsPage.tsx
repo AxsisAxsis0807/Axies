@@ -119,6 +119,8 @@ export default function SettingsPage() {
     clearAll,
     backupAvailable,
     storageOk,
+    storagePending,
+    storageBusy,
   } = useAppData();
   const { push } = useToast();
   const gamepad = useGamepadStatus();
@@ -148,9 +150,14 @@ export default function SettingsPage() {
 
   const handleImport = async (file: File | undefined) => {
     if (!file) return;
+    if (file.size > 8 * 1024 * 1024) {
+      push(t('profile.importError'));
+      if (fileInput.current) fileInput.current.value = '';
+      return;
+    }
     try {
       const text = await file.text();
-      push(importData(text) ? t('profile.importSuccess') : t('profile.importError'));
+      push(await importData(text) ? t('profile.importSuccess') : t('profile.importError'));
     } catch {
       push(t('profile.importError'));
     } finally {
@@ -162,7 +169,7 @@ export default function SettingsPage() {
     <div className="animate-fade-in">
       <PageHeader title={t('settings.title')} subtitle={t('settings.subtitle')} />
 
-      {!storageOk ? (
+      {!storageOk && !storagePending ? (
         <div
           className="mb-4 rounded-control border px-3 py-2 text-xs"
           style={{ borderColor: 'var(--c-warning)', color: 'var(--c-warning)' }}
@@ -422,7 +429,7 @@ export default function SettingsPage() {
               <Download size={14} aria-hidden="true" />
               {t('common.export')}
             </Button>
-            <Button onClick={() => fileInput.current?.click()}>
+            <Button disabled={storageBusy} onClick={() => fileInput.current?.click()}>
               <Upload size={14} aria-hidden="true" />
               {t('common.import')}
             </Button>
@@ -435,11 +442,11 @@ export default function SettingsPage() {
               onChange={(event) => void handleImport(event.target.files?.[0])}
             />
             {backupAvailable ? (
-              <Button onClick={() => restoreBackup() && push(t('toast.imported'))}>
+              <Button disabled={storageBusy} onClick={async () => { push(await restoreBackup() ? t('toast.imported') : t('profile.importError')); }}>
                 {t('common.restoreBackup')}
               </Button>
             ) : null}
-            <Button variant="danger" onClick={() => setDeleteOpen(true)}>
+            <Button variant="danger" disabled={storageBusy} onClick={() => setDeleteOpen(true)}>
               <Trash2 size={14} aria-hidden="true" />
               {t('profile.deleteData')}
             </Button>
@@ -478,8 +485,9 @@ export default function SettingsPage() {
             <Button onClick={() => setDeleteOpen(false)}>{t('common.cancel')}</Button>
             <Button
               variant="danger"
-              onClick={() => {
-                clearAll();
+              disabled={storageBusy}
+              onClick={async () => {
+                if (!(await clearAll())) { push(t('toast.storageError')); return; }
                 setDeleteOpen(false);
                 push(t('toast.deleted'));
               }}

@@ -23,7 +23,7 @@ export function ResultPanel({
   onRetry: () => void;
 }) {
   const { t, formatDate, formatNumber, locale } = useI18n();
-  const { storageOk, records } = useAppData();
+  const { storageOk, storagePending, records } = useAppData();
   const { push } = useToast();
   const [busy, setBusy] = useState<CardRatio | null>(null);
 
@@ -205,7 +205,7 @@ export function ResultPanel({
             ))}
           </div>
           <p className="mt-2 text-[11px] text-muted">
-            {storageOk ? t('result.saved') : t('result.saveFailed')}
+            {storagePending ? t('common.loading') : storageOk ? t('result.saved') : t('result.saveFailed')}
           </p>
         </div>
       </Card>
