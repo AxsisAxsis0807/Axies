@@ -5,7 +5,7 @@ import type { GameDefinition } from '@/games/registry';
 import type { RunResult } from '@/games/shared/types';
 import { useI18n } from '@/core/i18n';
 import { useAppData } from '@/core/storage/AppDataContext';
-import { deviceKey, inputKey, rankKey } from '@/core/i18n/labels';
+import { deviceKey, inputKey, rankKey, difficultyKey, recordConditionLabel } from '@/core/i18n/labels';
 import { formatMetricValue, formatScore, formatScoreNumber } from '@/core/scoring/stats';
 import { categoryNameKey } from '@/core/i18n/labels';
 import { Badge, Card, ProgressBar } from '@/components/ui/primitives';
@@ -22,7 +22,7 @@ export function ResultPanel({
   run: RunResult;
   onRetry: () => void;
 }) {
-  const { t, formatDate, locale } = useI18n();
+  const { t, formatDate, formatNumber, locale } = useI18n();
   const { storageOk, records } = useAppData();
   const { push } = useToast();
   const [busy, setBusy] = useState<CardRatio | null>(null);
@@ -36,8 +36,14 @@ export function ResultPanel({
   const conditions = [
     { label: t('result.input'), value: t(inputKey(record.inputMethod)) },
     { label: t('result.device'), value: t(deviceKey(record.deviceClass)) },
-    { label: t('result.duration'), value: `${Math.round(record.durationSec)}s` },
+    { label: t('result.duration'), value: formatNumber(Math.round(record.durationSec)) + ' s' },
     { label: t('result.rulesVersion'), value: record.rulesVersion },
+    { label: t('common.difficulty'), value: t(difficultyKey(record.difficulty)) },
+    ...game.settings.map(setting => ({ label: t(setting.labelKey), value: (() => {
+      const value = record.settings[setting.id];
+      const option = setting.options.find(item => item.value === value);
+      return option ? t(option.labelKey) : String(value ?? '—');
+    })() })),
   ];
 
   const shareText = t('result.shareText', {
@@ -45,7 +51,7 @@ export function ResultPanel({
     score: formatScoreNumber(outcome.score, outcome.unit, locale),
     unit: outcome.unit,
     rank: rankLabel,
-  }).replace(/\s{2,}/g, ' ');
+  }).replace(/\s{2,}/g, ' ') + '\n' + t('result.conditions') + ': ' + recordConditionLabel(game, record, t);
 
   const handleShare = async () => {
     if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
@@ -74,7 +80,7 @@ export function ResultPanel({
           unit: outcome.unit,
           rankText: `${t('common.rank')} · ${rankLabel}`,
           pbText: `${t('result.pb')}: ${formatScore(bestScore, outcome.unit, locale)}`,
-          inputText: `${t('result.input')}: ${t(inputKey(record.inputMethod))}`,
+          inputText: recordConditionLabel(game, record, t),
           dateText: formatDate(record.playedAt),
           direction: locale === 'ar' ? 'rtl' : 'ltr',
           tagline: t('app.tagline'),
@@ -114,8 +120,8 @@ export function ResultPanel({
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <div className="text-xs uppercase tracking-wider text-muted">{t('result.score')}</div>
-            <div className="mt-1 flex items-baseline gap-2">
-              <span className="text-5xl font-extrabold tracking-tight tabular text-ink">
+            <div className="mt-1 flex flex-wrap items-baseline gap-2">
+              <span className="max-w-full break-all text-4xl font-extrabold tracking-tight tabular text-ink sm:text-5xl">
                 {formatScoreNumber(outcome.score, outcome.unit, locale)}
               </span>
               <span className="text-lg font-medium text-muted">{outcome.unit}</span>
@@ -161,10 +167,10 @@ export function ResultPanel({
           <div>
             <div className="text-xs text-muted">{t('result.validTrials')}</div>
             <div className="mt-0.5 font-semibold tabular">
-              {outcome.validTrials}
+              {formatNumber(outcome.validTrials)}
               {outcome.invalidTrials > 0 ? (
                 <span className="ml-2 text-xs font-normal text-muted">
-                  {t('result.invalidTrials')}: {outcome.invalidTrials}
+                  {t('result.invalidTrials')}: {formatNumber(outcome.invalidTrials)}
                 </span>
               ) : null}
             </div>
@@ -178,7 +184,7 @@ export function ResultPanel({
                 <div key={metric.key} className="flex items-baseline justify-between gap-3 text-sm">
                   <dt className="text-muted">{t(metric.labelKey)}</dt>
                   <dd className="font-medium tabular">
-                    {formatMetricValue(metric.value, metric.unit)}
+                    {formatMetricValue(metric.value, metric.unit, locale)}
                   </dd>
                 </div>
               ))}
@@ -190,9 +196,9 @@ export function ResultPanel({
           <div className="mb-2 text-xs uppercase tracking-wider text-muted">
             {t('result.conditions')}
           </div>
-          <div className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-4">
+          <div className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-4" data-testid="result-conditions">
             {conditions.map((condition) => (
-              <div key={condition.label} className="rounded-lg bg-surface px-2.5 py-2">
+              <div key={condition.label + ':' + condition.value} className="min-w-0 break-words rounded-lg bg-surface px-2.5 py-2">
                 <div className="text-muted">{condition.label}</div>
                 <div className="mt-0.5 font-medium text-ink">{condition.value}</div>
               </div>

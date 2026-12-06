@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   bestInBucket,
+  matchesScoreDefinition,
   currentBucketBests,
   latestConditionBest,
   recordBucket,
@@ -135,4 +136,17 @@ describe('condition-specific summaries', () => {
     expect(currentBucketBests(game, [older, first, newest, legacy])).toEqual([first, older]);
     expect(latestConditionBest(game, [older, first, newest, legacy])).toEqual(first);
   });
+});
+
+it('excludes incompatible or invalid scores without deleting historical records', () => {
+  const game = GAME_CATALOG.find(item => item.id === 'reaction')!;
+  const good = record({ score: 240, rulesVersion: game.rulesVersion });
+  const wrongUnit = record({ ...good, unit: 'pts', score: 1 });
+  const wrongDirection = record({ ...good, lowerIsBetter: false, score: 1 });
+  const negative = record({ ...good, score: -1 });
+  const records = [wrongUnit, wrongDirection, negative, good];
+  expect(bestInBucket(records, recordBucket(good), true, 'ms')).toBe(good);
+  expect(currentBucketBests(game, records)).toEqual([good]);
+  expect(matchesScoreDefinition(game, wrongUnit)).toBe(false);
+  expect(records).toHaveLength(4);
 });

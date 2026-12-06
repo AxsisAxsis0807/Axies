@@ -62,3 +62,9 @@ describe('bestRank', () => {
     expect(bestRank({ direction: 'higher', thresholds: higher }, [])).toBe('UNRANKED');
   });
 });
+
+it('reports the actual improvement needed for a lower-is-better tier', () => {
+  expect(rankProgress({ direction: 'lower', thresholds: lower }, 65)).toMatchObject({ current: 'SILVER', next: 'GOLD', remaining: 5 });
+  expect(rankForScore({ direction: 'lower', thresholds: lower }, -1)).toBe('UNRANKED');
+  expect(rankProgress({ direction: 'lower', thresholds: lower }, NaN)).toMatchObject({ current: 'UNRANKED', ratio: 0, remaining: null });
+});

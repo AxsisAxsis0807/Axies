@@ -5,7 +5,7 @@ import { useAppData } from '@/core/storage/AppDataContext';
 import { CATEGORY_IDS, bucketKey, type ScoreRecord } from '@/core/types';
 import { categoryNameKey, inputKey, rankKey, recordConditionLabel } from '@/core/i18n/labels';
 import { GAME_CATALOG, getGameById } from '@/games/registry';
-import { currentBucketBests, bestRecord, scoreRank, recordBucket } from '@/core/scoring/records';
+import { currentBucketBests, bestRecord, scoreRank, recordBucket, matchesScoreDefinition } from '@/core/scoring/records';
 import { formatScore, mean, roundTo } from '@/core/scoring/stats';
 import { usePageMeta } from '@/hooks/usePageMeta';
 import { PageHeader } from '@/components/ui/PageHeader';
@@ -13,7 +13,7 @@ import { Badge, Card, EmptyState, Select, Stat } from '@/components/ui/primitive
 import { ButtonLink } from '@/components/ui/Button';
 
 export default function StatisticsPage() {
-  const { t, formatDate } = useI18n();
+  const { t, formatDate, locale } = useI18n();
   const { records, favorites } = useAppData();
 
   const gamesWithRuns = useMemo(
@@ -39,9 +39,9 @@ export default function StatisticsPage() {
   const gameRecords = useMemo(
     () =>
       records
-        .filter((record) => record.gameId === selectedGameId)
+        .filter((record) => selectedGame && matchesScoreDefinition(selectedGame, record))
         .sort((a, b) => a.playedAt - b.playedAt),
-    [records, selectedGameId],
+    [records, selectedGame],
   );
 
   const buckets = useMemo(() => {
@@ -141,7 +141,7 @@ export default function StatisticsPage() {
             <div className="rounded-lg bg-surface px-2 py-2">
               <div className="text-[11px] text-muted">{t('statistics.avgScore')}</div>
               <div className="text-sm font-semibold tabular">
-                {selectedRecords.length ? formatScore(roundTo(mean(selectedRecords.map((r) => r.score)), 2), selectedGame?.score.unit ?? '') : '—'}
+                {selectedRecords.length ? formatScore(roundTo(mean(selectedRecords.map((r) => r.score)), 2), selectedGame?.score.unit ?? '', locale) : '—'}
               </div>
             </div>
             <div className="rounded-lg bg-surface px-2 py-2">
@@ -152,7 +152,7 @@ export default function StatisticsPage() {
                       selectedGame?.score.direction === 'lower'
                         ? Math.min(...selectedRecords.map((r) => r.score))
                         : Math.max(...selectedRecords.map((r) => r.score)),
-                      selectedGame?.score.unit ?? '',
+                      selectedGame?.score.unit ?? '', locale,
                     )
                   : '—'}
               </div>
@@ -185,7 +185,7 @@ export default function StatisticsPage() {
                     </span>
                   </span>
                   <span className="font-medium tabular">
-                    {entry.best && selectedGame ? formatScore(entry.best.score, selectedGame.score.unit) : '—'}
+                    {entry.best && selectedGame ? formatScore(entry.best.score, selectedGame.score.unit, locale) : '—'}
                   </span>
                 </li>
               ))}
@@ -257,7 +257,7 @@ export default function StatisticsPage() {
                       <td className="px-4 py-2.5">{game ? t(game.nameKey) : record.gameId}</td>
                       <td className="px-2 py-2.5">{t(inputKey(record.inputMethod))}</td>
                       <td className="px-2 py-2.5 text-right font-medium tabular">
-                        {formatScore(record.score, record.unit)}
+                        {formatScore(record.score, record.unit, locale)}
                       </td>
                       <td className="px-4 py-2.5 text-right text-xs text-muted">
                         {formatDate(record.playedAt)}

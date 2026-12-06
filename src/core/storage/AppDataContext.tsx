@@ -17,6 +17,10 @@ import {
   sanitizeGameSettings,
 } from '@/core/storage/schema';
 import {
+  STORAGE_KEY,
+  BACKUP_KEY,
+  RECOVERY_KEY,
+  IMPORT_JOURNAL_KEY,
   downloadExport,
   downloadRecovery,
   getRecoveryRaw,
@@ -72,6 +76,22 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
     setStorageOk(result.ok);
     if (result.reason === 'parse') setRecoveryAvailable(getRecoveryRaw() !== null);
   }, [state]);
+
+  // Notify a stale tab immediately, without replacing its unsaved session data.
+  useEffect(() => {
+    const onStorage = (event: StorageEvent) => {
+      if (event.storageArea !== localStorage) return;
+      if (event.key === STORAGE_KEY || event.key === null) {
+        if (event.newValue !== primaryRaw.current) setStorageOk(false);
+      }
+      if (event.key === null || [BACKUP_KEY, RECOVERY_KEY, IMPORT_JOURNAL_KEY, STORAGE_KEY].includes(event.key)) {
+        setBackupAvailable(readBackup() !== null);
+        setRecoveryAvailable(getRecoveryRaw() !== null);
+      }
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, []);
 
   // Apply theme, motion and focus-ring preferences to the document.
   useEffect(() => {

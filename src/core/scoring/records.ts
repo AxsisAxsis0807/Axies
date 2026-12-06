@@ -36,14 +36,23 @@ export function personalBest(
   return bestRecord(filtered, lowerIsBetter);
 }
 
+export function matchesScoreDefinition(game: GameDefinition, record: Pick<ScoreRecord, 'gameId' | 'unit' | 'lowerIsBetter' | 'score'>): boolean {
+  return record.gameId === game.id && record.unit === game.score.unit &&
+    record.lowerIsBetter === (game.score.direction === 'lower') && Number.isFinite(record.score) &&
+    record.score >= 0 && (record.unit !== '%' || record.score <= 100);
+}
+
 export function bestInBucket(
   records: ScoreRecord[],
   bucket: ScoreBucket,
   lowerIsBetter: boolean,
+  unit?: string,
 ): ScoreRecord | undefined {
   const key = bucketKey(bucket);
   return bestRecord(
-    records.filter((record) => bucketKey(recordBucket(record)) === key),
+    records.filter((record) => bucketKey(recordBucket(record)) === key &&
+      record.lowerIsBetter === lowerIsBetter && (unit === undefined || record.unit === unit) &&
+      Number.isFinite(record.score) && record.score >= 0 && (record.unit !== '%' || record.score <= 100)),
     lowerIsBetter,
   );
 }
@@ -73,7 +82,7 @@ export function currentBucketBests(game: GameDefinition, records: ScoreRecord[])
   const groups = new Map<string, { best: ScoreRecord; latest: number }>();
   for (const record of records) {
     if (record.gameId !== game.id || record.rulesVersion !== game.rulesVersion) continue;
-    if (record.unit !== game.score.unit || record.lowerIsBetter !== (game.score.direction === 'lower')) continue;
+    if (!matchesScoreDefinition(game, record)) continue;
     const key = bucketKey(recordBucket(record));
     const group = groups.get(key);
     if (!group) groups.set(key, { best: record, latest: record.playedAt });

@@ -7,7 +7,7 @@ import { DIFFICULTIES } from '@/core/types';
 import type { Difficulty, ScoreRecord } from '@/core/types';
 import { difficultyKey, inputKey, rankKey } from '@/core/i18n/labels';
 import { GAME_CATALOG, getGameBySlug } from '@/games/registry';
-import { filterRecords, scoreRank, recordBucket } from '@/core/scoring/records';
+import { filterRecords, scoreRank, recordBucket, matchesScoreDefinition } from '@/core/scoring/records';
 import { formatScore } from '@/core/scoring/stats';
 import { isBetter, bucketKey } from '@/core/types';
 import { usePageMeta } from '@/hooks/usePageMeta';
@@ -20,7 +20,7 @@ type Period = 'daily' | 'weekly' | 'monthly' | 'all';
 type Scope = 'local' | 'world';
 
 export default function LeaderboardsPage() {
-  const { t, formatDate } = useI18n();
+  const { t, formatDate, locale } = useI18n();
   const { records } = useAppData();
   const [searchParams, setSearchParams] = useSearchParams();
   const initialSlug = searchParams.get('game');
@@ -71,9 +71,10 @@ export default function LeaderboardsPage() {
     });
     const buckets = new Map<string, ScoreRecord>();
     for (const record of filtered) {
+      if (!matchesScoreDefinition(game, record)) continue;
       const key = bucketKey(recordBucket(record));
       const existing = buckets.get(key);
-      if (!existing || isBetter(record.score, existing.score, game.score.direction === 'lower')) {
+      if (!existing || isBetter(record.score, existing.score, game.score.direction === 'lower') || (record.score === existing.score && record.playedAt < existing.playedAt)) {
         buckets.set(key, record);
       }
     }
@@ -242,7 +243,7 @@ export default function LeaderboardsPage() {
                           return <div key={setting.id}>{t(setting.labelKey)}: {option ? t(option.labelKey) : String(value ?? '—')}</div>;
                         })}</td>
                         <td className="px-2 py-3 text-right">
-                          <span className="font-semibold tabular">{formatScore(record.score, record.unit)}</span>
+                          <span className="font-semibold tabular">{formatScore(record.score, record.unit, locale)}</span>
                         </td>
                         <td className="px-4 py-3 text-right text-xs text-muted">
                           {formatDate(record.playedAt)}

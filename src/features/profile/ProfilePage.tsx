@@ -16,7 +16,7 @@ import { Modal } from '@/components/ui/Modal';
 import { useToast } from '@/components/ui/Toast';
 
 export default function ProfilePage() {
-  const { t, formatDate, formatNumber } = useI18n();
+  const { t, formatDate, formatNumber, locale } = useI18n();
   const {
     profile,
     saveProfile,
@@ -199,7 +199,7 @@ export default function ProfilePage() {
                       >
                         <span className="min-w-0 flex-1 break-words">{t(game.nameKey)}<span className="block text-[11px] text-muted">{recordConditionLabel(game, record, t)}</span></span>
                         <span className="flex shrink-0 items-center gap-2">
-                          <span className="font-medium tabular">{formatScore(record.score, record.unit)}</span>
+                          <span className="font-medium tabular">{formatScore(record.score, record.unit, locale)}</span>
                           <Badge tone="accent">{t(rankKey(scoreRank(game, record.score)))}</Badge>
                         </span>
                       </Link>
@@ -236,7 +236,7 @@ export default function ProfilePage() {
                         <tr key={record.id} className="border-t border-line">
                           <td className="px-4 py-2.5">{game ? t(game.nameKey) : record.gameId}</td>
                           <td className="px-2 py-2.5 text-right font-medium tabular">
-                            {formatScore(record.score, record.unit)}
+                            {formatScore(record.score, record.unit, locale)}
                           </td>
                           <td className="px-4 py-2.5 text-right text-xs text-muted">
                             {formatDate(record.playedAt)}

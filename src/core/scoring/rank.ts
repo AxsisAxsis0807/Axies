@@ -20,7 +20,7 @@ export function rankIndex(tier: RankTier): number {
 
 /** Highest qualifying tier for a score. Thresholds are provisional calibration values. */
 export function rankForScore(rule: RankRule, score: number): RankTier {
-  if (!Number.isFinite(score)) return 'UNRANKED';
+  if (!Number.isFinite(score) || score < 0) return 'UNRANKED';
   const ordered = [...rule.thresholds].sort(
     (a, b) => RANK_INDEX[b.rank] - RANK_INDEX[a.rank],
   );
@@ -42,6 +42,7 @@ export interface RankProgress {
 }
 
 export function rankProgress(rule: RankRule, score: number): RankProgress {
+  if (!Number.isFinite(score) || score < 0) return { current: 'UNRANKED', next: null, ratio: 0, remaining: null };
   const current = rankForScore(rule, score);
   const ascending = [...rule.thresholds].sort(
     (a, b) => RANK_INDEX[a.rank] - RANK_INDEX[b.rank],
@@ -61,7 +62,7 @@ export function rankProgress(rule: RankRule, score: number): RankProgress {
     current,
     next: next.rank,
     ratio: Math.min(1, Math.max(0, ratio)),
-    remaining: Math.max(0, Number((next.min - score).toFixed(2))),
+    remaining: Math.max(0, Number((rule.direction === 'higher' ? next.min - score : score - next.min).toFixed(2))),
   };
 }
 

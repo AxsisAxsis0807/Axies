@@ -42,23 +42,19 @@ export function scoreDecimals(unit: string): number {
   }
 }
 
-export function formatMetricValue(value: number, unit?: string): string {
-  const abs = Math.abs(value);
+export function formatMetricValue(value: number, unit?: string, locale?: string): string {
+  const number = (digits: number) => {
+    const rounded = roundTo(value, digits);
+    return locale ? new Intl.NumberFormat(locale, { maximumFractionDigits: digits }).format(rounded) : String(rounded);
+  };
   switch (unit) {
-    case 'ms':
-      return `${Math.round(value)} ms`;
-    case '%':
-      return `${roundTo(value, 1)}%`;
-    case 'cpm':
-      return `${roundTo(value, 1)} cpm`;
-    case 'tps':
-      return `${roundTo(value, 2)} t/s`;
-    case 'sec':
-      return `${roundTo(value, 1)} s`;
-    case 'count':
-      return String(Math.round(value));
-    default:
-      return abs >= 100 ? String(Math.round(value)) : String(roundTo(value, 1));
+    case 'ms': return number(0) + ' ms';
+    case '%': return locale ? new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 1 }).format(roundTo(value, 1) / 100) : number(1) + '%';
+    case 'cpm': return number(1) + ' cpm';
+    case 'tps': return number(2) + ' t/s';
+    case 'sec': return number(1) + ' s';
+    case 'count': return number(0);
+    default: return number(Math.abs(value) >= 100 ? 0 : 1);
   }
 }
 

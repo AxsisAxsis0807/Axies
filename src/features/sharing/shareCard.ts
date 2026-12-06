@@ -75,7 +75,7 @@ function drawCard(ctx: CanvasRenderingContext2D, data: ShareCardData, ratio: Car
 
   ctx.fillStyle = '#9BA8BE';
   ctx.font = `600 ${Math.round(width * 0.013)}px system-ui, -apple-system, sans-serif`;
-  ctx.fillText(data.tagline, mx + markSize * 1.6, my + markSize * 1.5);
+  ctx.fillText(data.tagline, mx + markSize * 1.6, my + markSize * 1.5, width - pad - mx - markSize * 1.6);
 
   // Game name
   const gameY = Math.round(height * (ratio === 'portrait' ? 0.3 : 0.26));
@@ -94,7 +94,8 @@ function drawCard(ctx: CanvasRenderingContext2D, data: ShareCardData, ratio: Car
 
   ctx.fillStyle = '#9BA8BE';
   ctx.font = `600 ${Math.round(width * 0.022)}px system-ui, -apple-system, sans-serif`;
-  ctx.fillText(data.unit, pad + scoreWidth + width * 0.018, gameY + scoreSize * 0.98);
+  const unitX = pad + scoreWidth + width * 0.018;
+  ctx.fillText(data.unit, unitX, gameY + scoreSize * 0.98, Math.max(1, width - pad - unitX));
 
   // Divider
   const dividerY = gameY + scoreSize * 1.28;

@@ -56,7 +56,6 @@ export function I18nProvider({ children }: { children: ReactNode }) {
     return catalog ? { locale: requestedLocale, catalog } : null;
   });
   const [loadError, setLoadError] = useState(false);
-  const [retry, setRetry] = useState(0);
   const locale = active?.locale ?? 'en';
 
   useEffect(() => {
@@ -75,7 +74,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
       });
     }
     return () => { current = false; };
-  }, [requestedLocale, retry]);
+  }, [requestedLocale]);
 
   useEffect(() => {
     document.documentElement.lang = locale;
@@ -135,7 +134,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
     <I18nContext.Provider value={value}>
       {loadError ? <div role="alert" className="flex flex-wrap items-center justify-center gap-2 border-b border-line bg-card p-2 text-sm text-ink">
         <span>{t('common.loadErrorBody')}</span>
-        <button type="button" className="rounded-control border border-line px-3 py-2" onClick={() => setRetry((value) => value + 1)}>{t('common.tryAgain')}</button>
+        <button type="button" className="rounded-control border border-line px-3 py-2" onClick={() => window.location.reload()}>{t('common.tryAgain')}</button>
       </div> : null}
       {children}
     </I18nContext.Provider>
