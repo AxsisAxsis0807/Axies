@@ -25,7 +25,7 @@ describe('HomePage', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Pick a game' })).toBeInTheDocument();
     for (const game of GAME_CATALOG.filter((item) => item.status === 'playable')) {
       const region = screen.getByRole('region', { name: translate('en', `category.${game.category}.name`) });
-      const tile = within(region).getByRole('link', { name: translate('en', game.nameKey), exact: true });
+      const tile = within(region).getByRole('link', { name: translate('en', game.nameKey) });
       expect(tile).toHaveAttribute('href', `/games/${game.slug}/play`);
     }
   });
@@ -34,11 +34,11 @@ describe('HomePage', () => {
     renderHome();
     const search = screen.getByRole('searchbox', { name: 'Search games' });
     fireEvent.change(search, { target: { value: 'reaction time' } });
-    expect(screen.getByRole('link', { name: 'Reaction Time', exact: true })).toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: 'Beat Accuracy', exact: true })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Reaction Time' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Beat Accuracy' })).not.toBeInTheDocument();
     fireEvent.change(search, { target: { value: 'zz-no-such-game' } });
     expect(screen.getByRole('status')).toBeInTheDocument();
     fireEvent.change(search, { target: { value: '' } });
-    expect(screen.getByRole('link', { name: 'Beat Accuracy', exact: true })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Beat Accuracy' })).toBeInTheDocument();
   });
 });

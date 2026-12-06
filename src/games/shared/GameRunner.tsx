@@ -266,6 +266,8 @@ export function GameRunner({ game, onExit }: { game: GameDefinition; onExit: () 
             </div>
             <ProgressBar value={hud.progress ?? 0} label={t('play.progress')} />
             <Card className="relative mt-3 overflow-hidden p-3 sm:p-5">
+              {/* Keep physical game coordinates and lane order independent of UI direction. */}
+              <div dir="ltr">
               {GameComponent ? (
                 <Suspense fallback={<Skeleton className="h-64 w-full" />}>
                   <GameComponent
@@ -279,6 +281,7 @@ export function GameRunner({ game, onExit }: { game: GameDefinition; onExit: () 
               ) : (
                 <p className="p-6 text-sm text-muted">{t('play.unsupportedBody')}</p>
               )}
+              </div>
             </Card>
             <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted">
               <span aria-live="polite">

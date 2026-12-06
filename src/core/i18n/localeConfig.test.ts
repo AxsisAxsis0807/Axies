@@ -1,0 +1,32 @@
+import { describe, expect, it } from 'vitest';
+import {
+  ENABLED_LOCALES, LOCALE_TARGETS, localeDirection, matchPreferredLocale,
+  matchTargetLocale, resolveLocale,
+} from './localeConfig';
+
+describe('locale negotiation', () => {
+  const targets = LOCALE_TARGETS.map((item) => item.id);
+  it.each([
+    ['en-GB', 'en'], ['ja-JP', 'ja'], ['es-MX', 'es'], ['pt-BR', 'pt-BR'],
+    ['zh-CN', 'zh-Hans'], ['zh-TW', 'zh-Hant'], ['zh-HK', 'zh-Hant'],
+    ['zh-Hans-TW', 'zh-Hans'], ['zh-Hant-CN', 'zh-Hant'], ['ko-KR', 'ko'],
+    ['de-DE', 'de'], ['fr-CA', 'fr'], ['ru-RU', 'ru'], ['id-ID', 'id'],
+    ['in-ID', 'id'], ['hi-IN', 'hi'], ['ar-SA', 'ar'], ['tr-TR', 'tr'], ['vi-VN', 'vi'],
+  ])('maps %s to %s', (tag, expected) => {
+    expect(matchTargetLocale(tag)).toBe(expected);
+    expect(matchPreferredLocale([tag], targets)).toBe(expected);
+  });
+  it('respects preference order and skips unavailable languages', () => {
+    expect(matchPreferredLocale(['fr-CA', 'ja-JP', 'en-US'], targets)).toBe('fr');
+    expect(matchPreferredLocale(['fr-CA', 'ja-JP', 'en-US'], ENABLED_LOCALES)).toBe('ja');
+    expect(matchPreferredLocale(['xx-ZZ'], ENABLED_LOCALES)).toBe('en');
+    expect(matchPreferredLocale([], ENABLED_LOCALES)).toBe('en');
+  });
+  it('prioritizes an enabled manual preference, and never enables an incomplete locale', () => {
+    expect(resolveLocale('ja', 'en')).toBe('ja');
+    expect(resolveLocale('system', 'ja')).toBe('ja');
+    expect(resolveLocale('ar', 'ja')).toBe('ja');
+    expect(localeDirection('ar')).toBe('rtl');
+    expect(localeDirection('ja')).toBe('ltr');
+  });
+});

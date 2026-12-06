@@ -49,10 +49,10 @@ function Segmented<T extends string>({
             type="button"
             aria-pressed={value === option.value}
             onClick={() => onChange(option.value)}
-            className="h-9 flex-1 whitespace-nowrap rounded-md px-3 text-xs font-medium transition-colors"
+            className="min-h-9 min-w-0 flex-1 whitespace-normal break-words rounded-md px-3 py-1.5 text-xs font-medium transition-colors"
             style={{
               backgroundColor: value === option.value ? 'var(--c-card)' : 'transparent',
-              color: value === option.value ? 'var(--c-ink)' : 'var(--c-muted)',
+              color: value === option.value ? 'var(--c-text)' : 'var(--c-muted)',
               boxShadow: value === option.value ? '0 1px 3px rgba(0,0,0,0.12)' : undefined,
             }}
           >

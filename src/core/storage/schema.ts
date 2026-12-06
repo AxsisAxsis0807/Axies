@@ -9,13 +9,14 @@ import type {
 } from '@/core/types';
 import { DIFFICULTIES, RANK_TIERS } from '@/core/types';
 import { en } from '@/locales/en';
+import { LANGUAGE_PREFERENCES, type LanguagePreference } from '@/core/i18n/localeConfig';
 
 export const SCHEMA_VERSION = 1;
 export const MAX_RECORDS = 2000;
 export const AVATARS = ['✳', '◎', '◆', '▲', '●', '✦', '⬢', '◈'] as const;
 
 export type ThemePreference = 'system' | 'light' | 'dark';
-export type LanguagePreference = 'system' | 'en' | 'ja';
+export type { LanguagePreference } from '@/core/i18n/localeConfig';
 export type MotionPreference = 'full' | 'reduced';
 export type PreferredInput = 'auto' | InputMethod;
 
@@ -99,7 +100,7 @@ export function sanitizeSettings(raw: unknown): Settings {
   const theme = isOneOf(raw.theme, ['system', 'light', 'dark'] as const)
     ? raw.theme
     : defaults.theme;
-  const language = isOneOf(raw.language, ['system', 'en', 'ja'] as const)
+  const language = isOneOf(raw.language, LANGUAGE_PREFERENCES)
     ? raw.language
     : defaults.language;
   const motion = isOneOf(raw.motion, ['full', 'reduced'] as const) ? raw.motion : defaults.motion;

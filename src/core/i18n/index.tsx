@@ -11,29 +11,12 @@ import { en, type MessageKey } from '@/locales/en';
 import { ja } from '@/locales/ja';
 import { useAppData } from '@/core/storage/AppDataContext';
 
-export type Locale = 'en' | 'ja';
+import { detectLocale, resolveLocale, localeDirection, type Locale } from './localeConfig';
 
-export const LOCALES: { id: Locale; label: string }[] = [
-  { id: 'en', label: 'English' },
-  { id: 'ja', label: '日本語' },
-];
+export { detectLocale, resolveLocale, LOCALES } from './localeConfig';
+export type { Locale } from './localeConfig';
 
 const CATALOGS: Record<Locale, Record<MessageKey, string>> = { en, ja };
-
-export function detectLocale(): Locale {
-  if (typeof navigator === 'undefined') return 'en';
-  const candidates = [navigator.language, ...(navigator.languages ?? [])];
-  for (const candidate of candidates) {
-    if (candidate?.toLowerCase().startsWith('ja')) return 'ja';
-    if (candidate?.toLowerCase().startsWith('en')) return 'en';
-  }
-  return 'en';
-}
-
-export function resolveLocale(preference: string, systemLocale: Locale): Locale {
-  if (preference === 'en' || preference === 'ja') return preference;
-  return systemLocale;
-}
 
 export function translate(
   locale: Locale,
@@ -73,6 +56,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     document.documentElement.lang = locale;
+    document.documentElement.dir = localeDirection(locale);
   }, [locale]);
 
   const t = useCallback(

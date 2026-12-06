@@ -20,7 +20,7 @@ export function QuickGameCard({ game }: { game: GameDefinition }) {
         <GameArt game={game} className="h-20 w-full sm:h-24" glyphClassName="text-4xl" />
         <div className="px-3 pb-2 pt-2.5">
           <h3 className="break-words text-sm font-semibold leading-tight sm:text-base">{name}</h3>
-          <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-muted">{t(game.taglineKey)}</p>
+          <p className="mt-1 break-words text-xs leading-relaxed text-muted">{t(game.taglineKey)}</p>
           {!playable && <p className="mt-1 text-xs text-muted">{t('common.comingSoon')}</p>}
         </div>
       </Link>

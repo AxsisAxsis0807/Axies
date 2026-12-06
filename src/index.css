@@ -60,10 +60,12 @@
   h4 {
     @apply font-semibold tracking-tight text-ink;
     text-wrap: balance;
+    overflow-wrap: anywhere;
   }
 
   p {
     text-wrap: pretty;
+    overflow-wrap: anywhere;
   }
 
   :focus-visible {
@@ -157,3 +159,8 @@
     transition: none !important;
   }
 }
+
+/* Text expansion must wrap rather than hide page-level overflow. */
+#main-content, #main-content article, #main-content section { min-inline-size: 0; }
+#main-content button svg, #main-content a svg { flex-shrink: 0; }
+:lang(ar) { letter-spacing: normal; }

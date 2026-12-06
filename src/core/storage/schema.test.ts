@@ -30,6 +30,12 @@ const validRecord = {
 };
 
 describe('sanitizeSettings', () => {
+  it('preserves existing manual and system language choices', () => {
+    for (const language of ['en', 'ja', 'system']) {
+      expect(sanitizeSettings({ language }).language).toBe(language);
+    }
+    expect(sanitizeSettings({ language: 'fr' }).language).toBe('system');
+  });
   it('fills defaults and clamps volume', () => {
     const settings = sanitizeSettings({ volume: 4, theme: 'neon', language: 'xx' });
     expect(settings.volume).toBe(1);
