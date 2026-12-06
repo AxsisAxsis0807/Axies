@@ -133,15 +133,15 @@ export function Select({
   ...rest
 }: SelectHTMLAttributes<HTMLSelectElement> & { label: string; id: string; children: ReactNode }) {
   return (
-    <div className="space-y-1.5">
+    <div className="min-w-0 space-y-1.5">
       <label htmlFor={id} className="block text-xs font-medium text-muted">
         {label}
       </label>
-      <div className="relative">
+      <div className="relative min-w-0">
         <select
           id={id}
           className={cn(
-            'h-11 min-w-0 w-full appearance-none rounded-control border border-line bg-card ps-3 pe-9 text-sm text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent',
+            'h-11 min-w-0 w-full max-w-full appearance-none rounded-control border border-line bg-card ps-3 pe-9 text-sm text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent',
             className,
           )}
           {...rest}

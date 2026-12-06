@@ -175,3 +175,24 @@ for (const [locale, expectedLang, home, settings, game, rules] of [
     });
   });
 }
+
+test.describe('narrow German settings regression', () => {
+  test.use({ locale: 'de-DE', viewport: { width: 320, height: 568 } });
+  test('settings fit with all game details expanded', async ({ page }) => {
+    await page.goto('/settings');
+    await expect(page.locator('html')).toHaveAttribute('lang', 'de');
+    for (const details of await page.locator('main details > summary').all()) {
+      await details.click();
+    }
+    const layout = await page.evaluate(() => ({
+      overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      overflowing: [...document.querySelectorAll('main *')].filter((element) => {
+        const rect = element.getBoundingClientRect();
+        return rect.width > 0 && (rect.right > document.documentElement.clientWidth + 1 || rect.left < -1);
+      }).map((element) => ({ tag: element.tagName, className: element.getAttribute('class'), text: element.textContent?.slice(0, 80) })).slice(0, 12),
+    }));
+    expect(layout.overflow, JSON.stringify(layout.overflowing)).toBeLessThanOrEqual(1);
+    await expect(page.locator('#settings-volume')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Testton abspielen' })).toBeVisible();
+  });
+});
