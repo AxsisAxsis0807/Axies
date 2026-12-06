@@ -6,7 +6,7 @@ const routes = ['/', '/explore', '/leaderboards', '/statistics', '/profile', '/f
 const localeCases = [
   ['en-US', 'en'], ['ja-JP', 'ja'], ['es-MX', 'es'], ['pt-BR', 'pt-BR'],
   ['zh-CN', 'zh-Hans'], ['zh-TW', 'zh-Hant'], ['ko-KR', 'ko'],
-  ['de-DE', 'de'], ['fr-FR', 'fr'],
+  ['de-DE', 'de'], ['fr-FR', 'fr'], ['ru-RU', 'ru'], ['id-ID', 'id'],
 ] as const;
 
 for (const [locale, expectedLang] of localeCases) {
@@ -135,6 +135,36 @@ for (const [locale, expectedLang, home, settings, game, rules] of [
       const picker = page.locator('#settings-language');
       await expect(picker).toHaveValue('system');
       const override = expectedLang === 'de' ? 'fr' : 'de';
+      await picker.selectOption(override);
+      await expect(page.locator('html')).toHaveAttribute('lang', override);
+      await page.reload();
+      await expect(picker).toHaveValue(override);
+      await expect(page.locator('html')).toHaveAttribute('lang', override);
+      await picker.selectOption('system');
+      await expect(page.locator('html')).toHaveAttribute('lang', expectedLang);
+    });
+  });
+}
+
+for (const [locale, expectedLang, home, settings, game, rules] of [
+  ['ru-RU', 'ru', 'Выбери игру', 'Настройки', 'Точность ритма', 'Нажми пробел, щёлкни или коснись экрана'],
+  ['id-ID', 'id', 'Pilih game', 'Pengaturan', 'Akurasi Ritme', 'Tekan Spasi, klik, atau ketuk'],
+] as const) {
+  test.describe(`Device language: ${locale}`, () => {
+    test.use({ locale });
+    test('renders translated content and persists language changes at mobile width', async ({ page }) => {
+      await page.setViewportSize({ width: 320, height: 568 });
+      await page.goto('/');
+      await expect(page.locator('html')).toHaveAttribute('lang', expectedLang);
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText(home);
+      await page.goto('/games/beat-accuracy/play');
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText(game);
+      await expect(page.getByText(rules, { exact: false })).toBeVisible();
+      await page.goto('/settings');
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText(settings);
+      const picker = page.locator('#settings-language');
+      await expect(picker).toHaveValue('system');
+      const override = expectedLang === 'ru' ? 'id' : 'ru';
       await picker.selectOption(override);
       await expect(page.locator('html')).toHaveAttribute('lang', override);
       await page.reload();

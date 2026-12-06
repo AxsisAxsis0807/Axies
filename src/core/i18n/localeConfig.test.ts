@@ -31,6 +31,11 @@ describe('locale negotiation', () => {
     expect(resolveLocale('ko', 'ja')).toBe('ko');
     expect(resolveLocale('de', 'fr')).toBe('de');
     expect(resolveLocale('fr', 'de')).toBe('fr');
+    expect(resolveLocale('ru', 'ja')).toBe('ru');
+    expect(resolveLocale('id', 'ja')).toBe('id');
+    expect(matchPreferredLocale(['ru-RU', 'en-US'], ENABLED_LOCALES)).toBe('ru');
+    expect(matchPreferredLocale(['id-ID', 'en-US'], ENABLED_LOCALES)).toBe('id');
+    expect(matchPreferredLocale(['in-ID', 'en-US'], ENABLED_LOCALES)).toBe('id');
     expect(matchPreferredLocale(['de-AT', 'en-US'], ENABLED_LOCALES)).toBe('de');
     expect(matchPreferredLocale(['ko-KR', 'en-US'], ENABLED_LOCALES)).toBe('ko');
     expect(matchPreferredLocale(['zh-CN', 'en-US'], ENABLED_LOCALES)).toBe('zh-Hans');
