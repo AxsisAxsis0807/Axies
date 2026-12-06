@@ -15,8 +15,8 @@ export default function TapSpeed({ settings, finish, setHud, sound, t }: GameRun
   const [remainingMs, setRemainingMs] = useState(durationMs);
   const [pressed, setPressed] = useState(false);
   const tapsRef = useRef(0);
-  const startedAt = useRef(monotonicNow());
-  const endAt = useRef(startedAt.current + durationMs);
+  const [startedAt] = useState(() => monotonicNow());
+  const endAt = startedAt + durationMs;
   const finished = useRef(false);
   const inputs = useRef(new InputTracker());
   const lastHudAt = useRef(0);
@@ -26,7 +26,7 @@ export default function TapSpeed({ settings, finish, setHud, sound, t }: GameRun
   const complete = useCallback(() => {
     if (finished.current) return;
     finished.current = true;
-    const elapsedSec = Math.max(0.001, (monotonicNow() - startedAt.current) / 1000);
+    const elapsedSec = durationSec;
     const tps = roundTo(tapsRef.current / elapsedSec, 2);
     finish({
       score: tps,
@@ -41,19 +41,17 @@ export default function TapSpeed({ settings, finish, setHud, sound, t }: GameRun
         { key: 'tps', labelKey: 'game.taps.label', value: tps, unit: 'tps' },
       ],
     });
-  }, [finish]);
+  }, [durationSec, finish]);
 
   useEffect(() => {
-    startedAt.current = monotonicNow();
-    endAt.current = startedAt.current + durationMs;
     const stop = startRafLoop((now) => {
-      const left = Math.max(0, endAt.current - now);
+      const left = Math.max(0, endAt - now);
       if (now - lastHudAt.current > 100) {
         lastHudAt.current = now;
         setRemainingMs(left);
         setHud({
           scoreLabel: 'TPS',
-          scoreValue: String(tapsRef.current),
+          scoreValue: roundTo(tapsRef.current / Math.max(0.001, Math.min(durationSec, (now - startedAt) / 1000)), 2).toFixed(2),
           detail: `${(left / 1000).toFixed(1)}s`,
           progress: 1 - left / durationMs,
           statusKey: 'game.taps.label',
@@ -66,11 +64,11 @@ export default function TapSpeed({ settings, finish, setHud, sound, t }: GameRun
       }
     });
     return stop;
-  }, [complete, durationMs, setHud]);
+  }, [complete, durationMs, durationSec, endAt, startedAt, setHud]);
 
   const tap = useCallback(
     (method: InputMethod) => {
-      if (finished.current || monotonicNow() >= endAt.current) return;
+      if (finished.current || monotonicNow() >= endAt) return;
       tapsRef.current += 1;
       inputs.current.add(method);
       setTaps(tapsRef.current);
@@ -78,9 +76,9 @@ export default function TapSpeed({ settings, finish, setHud, sound, t }: GameRun
       if (flashTimer.current !== null) window.clearTimeout(flashTimer.current);
       flashTimer.current = window.setTimeout(() => setPressed(false), 80);
       sound.hit();
-      setHud({ scoreLabel: 'TPS', scoreValue: String(tapsRef.current), progress: 1 - Math.max(0, endAt.current - monotonicNow()) / durationMs });
+      setHud({ scoreLabel: 'TPS', scoreValue: roundTo(tapsRef.current / Math.max(0.001, Math.min(durationSec, (monotonicNow() - startedAt) / 1000)), 2).toFixed(2), progress: 1 - Math.max(0, endAt - monotonicNow()) / durationMs });
     },
-    [durationMs, setHud, sound],
+    [durationMs, durationSec, endAt, startedAt, setHud, sound],
   );
 
   useGlobalKeydown((event) => {

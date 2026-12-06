@@ -34,8 +34,9 @@ function buildChart(bpm: number, chords: boolean, startAt: number): ChartNote[] 
     const lane = Math.floor(Math.random() * 4);
     notes.push({ id: `n${index}`, time, lane, hit: false, missed: false });
     if (chords && index % 4 === 3) {
-      let second = Math.floor(Math.random() * 4);
-      while (second === lane) second = Math.floor(Math.random() * 4);
+      // Uniformly choose one of the other three lanes with a bounded number of draws.
+      const offset = 1 + Math.floor(Math.random() * 3);
+      const second = (lane + offset) % 4;
       notes.push({ id: `n${index}b`, time, lane: second, hit: false, missed: false });
     }
   }
@@ -140,6 +141,7 @@ export default function FourKeyAccuracy({ settings, finish, setHud, sound, t }: 
     (lane: number, method: 'keyboard' | 'touch' | 'mouse') => {
       if (finishedRef.current) return;
       const now = monotonicNow();
+      if (now >= endAt) return;
       const candidates = notes
         .filter(
           (note) =>
@@ -171,7 +173,7 @@ export default function FourKeyAccuracy({ settings, finish, setHud, sound, t }: 
       updateHud();
       inputs.current.add(method);
     },
-    [notes, sound, updateHud],
+    [endAt, notes, sound, updateHud],
   );
 
   useGlobalKeydown((event) => {

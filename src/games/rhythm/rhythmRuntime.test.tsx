@@ -96,6 +96,15 @@ describe('Four-Key Accuracy runtime', () => {
       score: 100, validTrials: 30, invalidTrials: 0, inputMethod: 'keyboard',
     }));
   });
+  it('constructs distinct chord lanes even when the random source repeats', () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0.1);
+    const p = props({ bpm: '120', mode: 'chords' });
+    const { container } = render(<AppDataProvider><FourKeyAccuracy {...p} /></AppDataProvider>);
+    const lanes = Array.from(container.querySelectorAll('button'));
+    expect(lanes.map(lane => lane.querySelectorAll('[data-testid="falling-note"]').length)).toEqual([24, 6, 0, 0]);
+    advance(14000);
+    expect(p.finish).toHaveBeenCalledWith(expect.objectContaining({ score: 0, validTrials: 0, invalidTrials: 30 }));
+  });
   it('rejects repeated keydowns and reports stray presses separately from missed notes', () => {
     vi.spyOn(Math, 'random').mockReturnValue(0.1);
     const p = props({ bpm: '120', mode: 'notes' });

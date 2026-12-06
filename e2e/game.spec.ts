@@ -69,6 +69,6 @@ test('Tap Speed ends at the selected duration and records mixed input', async ({
   await expect(page.getByText('Saved to this device.', { exact: true })).toBeVisible();
   const records = await page.evaluate(() => JSON.parse(localStorage.getItem('axies.state.v1') ?? '{}').records ?? []);
   expect(records).toHaveLength(1);
-  expect(records[0]).toMatchObject({ gameId: 'tapspeed', inputMethod: 'mixed', durationSec: 5, validTrials: 2, rulesVersion: '1.1.0' });
+  expect(records[0]).toMatchObject({ gameId: 'tapspeed', inputMethod: 'mixed', durationSec: 5, validTrials: 2, score: 0.4, rulesVersion: '1.2.0' });
   expect(records[0].sessionMs).toBeLessThan(9000);
 });

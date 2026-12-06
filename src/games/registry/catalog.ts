@@ -128,6 +128,7 @@ export const GAME_CATALOG: GameDefinition[] = [
   {
     ...base,
     id: 'tapspeed',
+    rulesVersion: '1.2.0',
     slug: 'tap-speed',
     nameKey: 'game.taps.name',
     taglineKey: 'game.taps.tagline',
@@ -164,7 +165,8 @@ export const GAME_CATALOG: GameDefinition[] = [
   {
     ...base,
     id: 'fourkey',
-    gameVersion: '1.0.1',
+    gameVersion: '1.0.2',
+    rulesVersion: '1.2.0',
     slug: 'four-key-accuracy',
     nameKey: 'game.fourkey.name',
     taglineKey: 'game.fourkey.tagline',

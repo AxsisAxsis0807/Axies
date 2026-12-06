@@ -150,3 +150,6 @@ Visual Memory and Command Input also use rules 1.2.0 after duplicate/rapid-input
 
 ## Rhythm presentation repair
 Beat lead-in no longer displays phantom sweeps and remaining beats count elapsed judgement windows, independent of hits. Four-Key notes are centred on the physical judgement line at their scheduled time. Scoring windows and formulas unchanged; gameVersion 1.0.1 for both. Deterministic runtime tests cover hits, boundary inputs, duplicates, missed notes, stray presses and all six two-lane chords. These are simulated-clock tests, not hardware latency measurements.
+
+## Fixed-window and bounded rhythm repairs (1.2.0)
+Tap Speed accepts input before the exclusive fixed-window deadline and divides by the configured duration, not the delayed animation-frame completion time. The duration metric is the measured window; sessionMs still records actual elapsed session time. Its HUD displays the running TPS instead of a raw count under the TPS label. Four-Key chart generation selects the other lane uniformly from three candidates with one draw, and rejects input at or after the scheduled end even if an animation frame is delayed. Both use rules 1.2.0; historical records are unchanged. Beat coverage, stray-input penalty and other unapproved scoring-policy changes remain open.
