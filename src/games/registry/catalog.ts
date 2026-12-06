@@ -105,6 +105,7 @@ export const GAME_CATALOG: GameDefinition[] = [
   {
     ...base,
     id: 'memory',
+    rulesVersion: '1.2.0',
     slug: 'visual-memory',
     nameKey: 'game.memory.name',
     taglineKey: 'game.memory.tagline',
@@ -183,6 +184,7 @@ export const GAME_CATALOG: GameDefinition[] = [
   {
     ...base,
     id: 'command',
+    rulesVersion: '1.2.0',
     slug: 'command-input',
     nameKey: 'game.command.name',
     taglineKey: 'game.command.tagline',

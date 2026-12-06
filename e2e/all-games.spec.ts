@@ -68,7 +68,7 @@ test('Route Planning completes eight visible arithmetic puzzles', async ({ page 
   for (let i = 1; i <= 8; i++) {
     await expect(options).toHaveAttribute('data-round', String(i));
     const buttons = options.getByRole('button');
-    const totals = await buttons.evaluateAll((nodes) => nodes.map((node) => Array.from(node.querySelectorAll('span')).filter(el => el.children.length === 0 && /^\\d+$/.test(el.textContent?.trim() ?? '')).reduce((sum, el) => sum + Number(el.textContent), 0)));
+    const totals = await buttons.evaluateAll((nodes) => nodes.map((node) => Array.from(node.querySelectorAll('span')).filter(el => el.children.length === 0 && /^\d+$/.test(el.textContent?.trim() ?? '')).reduce((sum, el) => sum + Number(el.textContent), 0)));
     expect(totals).toHaveLength(3);
     await buttons.nth(totals.indexOf(Math.min(...totals))).click();
   }
@@ -116,7 +116,7 @@ test('Command Input completes eight sequences using visible arrows', async ({ pa
     expect(directions).toHaveLength(4);
     for (const direction of directions) await page.keyboard.press('Arrow' + direction);
   }
-  await result(page, 'command', { validTrials: 8, invalidTrials: 0, inputMethod: 'keyboard' });
+  await result(page, 'command', { validTrials: 8, invalidTrials: 0, inputMethod: 'keyboard', rulesVersion: '1.2.0' });
 });
 
 test('Visual Memory completes six rounds from observed flashes without duplicate counting', async ({ page }) => {
@@ -147,7 +147,7 @@ test('Visual Memory completes six rounds from observed flashes without duplicate
     total += seen.length;
     for (const index of seen) await buttons.nth(index).click();
   }
-  await result(page, 'memory', { validTrials: total, invalidTrials: 0, score: total, inputMethod: 'mouse' });
+  await result(page, 'memory', { validTrials: total, invalidTrials: 0, score: total, inputMethod: 'mouse', rulesVersion: '1.2.0' });
 });
 
 test('Beat Accuracy completes a no-input run with all beats missed', async ({ page }) => {
