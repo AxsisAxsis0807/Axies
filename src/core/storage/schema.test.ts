@@ -7,7 +7,7 @@ import {
   sanitizeSettings,
   sanitizeState,
 } from '@/core/storage/schema';
-import { buildExport, parseImport, writeBackup, BACKUP_KEY, readBackup } from '@/core/storage/storage';
+import { buildExport, parseImport, writeBackup, BACKUP_KEY, readBackup, STORAGE_KEY, RECOVERY_KEY, loadState, persistState, replacePrimaryAfterRecovery, removeStoredState, getRecoveryRaw } from '@/core/storage/storage';
 
 const validRecord = {
   id: 'r1',
@@ -140,5 +140,56 @@ describe('backup write verification', () => {
     const state = createInitialState();
     expect(writeBackup(state)).toBe(true);
     expect(readBackup()).toEqual(state);
+  });
+});
+
+describe('lossless primary recovery', () => {
+  for (const raw of ['{broken', '{"schemaVersion":999,"records":[],"favorites":[]}', '{"schemaVersion":1,"records":[null],"favorites":[]}']) {
+    it('does not silently overwrite invalid or newer primary data: ' + raw, () => {
+      localStorage.setItem(STORAGE_KEY, raw);
+      expect(loadState()).toMatchObject({ storageOk: false, recoveryRequired: true });
+      expect(persistState(createInitialState()).ok).toBe(false);
+      expect(localStorage.getItem(STORAGE_KEY)).toBe(raw);
+      expect(getRecoveryRaw()).toBe(raw);
+    });
+  }
+  it('loads a valid backup without overwriting a broken primary', () => {
+    const backup = createInitialState();
+    expect(writeBackup(backup)).toBe(true);
+    localStorage.setItem(STORAGE_KEY, '{broken');
+    expect(loadState()).toMatchObject({ state: backup, recoveredFromBackup: true, storageOk: false });
+    expect(localStorage.getItem(STORAGE_KEY)).toBe('{broken');
+    expect(replacePrimaryAfterRecovery(backup).ok).toBe(true);
+    expect(localStorage.getItem(RECOVERY_KEY)).toBe('{broken');
+    expect(loadState().state).toEqual(backup);
+  });
+  it('refuses recovery if the original cannot be archived', () => {
+    localStorage.setItem(STORAGE_KEY, '{broken');
+    const original = Storage.prototype.setItem;
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (this: Storage, key: string, value: string) {
+      if (key === RECOVERY_KEY) throw new DOMException('Quota', 'QuotaExceededError');
+      return original.call(this, key, value);
+    });
+    expect(replacePrimaryAfterRecovery(createInitialState()).ok).toBe(false);
+    expect(localStorage.getItem(STORAGE_KEY)).toBe('{broken');
+  });
+  it('refuses to replace an unrelated recovery archive', () => {
+    localStorage.setItem(STORAGE_KEY, '{broken');
+    localStorage.setItem(RECOVERY_KEY, 'previous original');
+    expect(replacePrimaryAfterRecovery(createInitialState()).ok).toBe(false);
+    expect(localStorage.getItem(STORAGE_KEY)).toBe('{broken');
+    expect(localStorage.getItem(RECOVERY_KEY)).toBe('previous original');
+  });
+  it('reports failed deletion without deleting the primary first', () => {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(createInitialState()));
+    const raw = localStorage.getItem(STORAGE_KEY);
+    vi.spyOn(Storage.prototype, 'removeItem').mockImplementation(() => { throw Error('blocked'); });
+    expect(removeStoredState()).toBe(false);
+    expect(localStorage.getItem(STORAGE_KEY)).toBe(raw);
+  });
+  it('rejects duplicate record IDs and incorrect export envelopes', () => {
+    const state = createInitialState();
+    expect(parseImport(JSON.stringify({ ...state, records: [validRecord, validRecord] }))).toBeNull();
+    expect(parseImport(JSON.stringify({ ...buildExport(state), app: 'other' }))).toBeNull();
   });
 });

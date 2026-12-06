@@ -28,6 +28,8 @@ export default function ProfilePage() {
     importData,
     restoreBackup,
     clearAll,
+    recoveryAvailable,
+    exportRecovery,
   } = useAppData();
   const { push } = useToast();
   const [name, setName] = useState(profile.displayName);
@@ -281,10 +283,16 @@ export default function ProfilePage() {
                 aria-label={t('profile.importData')}
                 onChange={(event) => void handleImport(event.target.files?.[0])}
               />
+              {recoveryAvailable ? (
+                <Button onClick={() => { if (exportRecovery()) push(t('profile.exportSuccess')); else push(t('result.saveFailed')); }}>
+                  <Download size={15} aria-hidden="true" />
+                  {t('profile.exportData')} · axies-recovery-original.json
+                </Button>
+              ) : null}
               {backupAvailable ? (
                 <Button
                   onClick={() => {
-                    if (restoreBackup()) push(t('toast.imported'));
+                    if (restoreBackup()) push(t('toast.imported')); else push(t('profile.importError'));
                   }}
                 >
                   {t('common.restoreBackup')}
@@ -310,7 +318,7 @@ export default function ProfilePage() {
             <Button
               variant="danger"
               onClick={() => {
-                clearAll();
+                if (!clearAll()) { push(t('result.saveFailed')); return; }
                 setName('');
                 setAvatar(AVATARS[0]);
                 setDeleteOpen(false);
