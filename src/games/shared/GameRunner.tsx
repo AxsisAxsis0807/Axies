@@ -59,10 +59,9 @@ export function GameRunner({ game, onExit }: { game: GameDefinition; onExit: () 
 
   const handleFinish = useCallback(
     (outcome: GameOutcome) => {
-      if (finished.current) return;
-      if (!matchesScoreDefinition(game, { gameId: game.id, ...outcome })) { finished.current = true; failSession(); return; }
-      if (!finishSession()) return;
+      if (finished.current || !finishSession()) return;
       finished.current = true;
+      if (!matchesScoreDefinition(game, { gameId: game.id, ...outcome })) { failSession(); return; }
 
       const inputMethod: RecordedInputMethod = outcome.inputMethod ?? 'unknown';
       const bucket: ScoreBucket = {
