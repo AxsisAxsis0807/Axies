@@ -5,6 +5,7 @@ const routes = ['/', '/explore', '/leaderboards', '/statistics', '/profile', '/f
 
 const localeCases = [
   ['en-US', 'en'], ['ja-JP', 'ja'], ['es-MX', 'es'], ['pt-BR', 'pt-BR'],
+  ['zh-CN', 'zh-Hans'], ['zh-TW', 'zh-Hant'],
 ] as const;
 
 for (const [locale, expectedLang] of localeCases) {
@@ -69,3 +70,31 @@ test.describe('Brazilian Portuguese device language', () => {
     await expect(page.getByText(/Pressione Espaço, clique ou toque/)).toBeVisible();
   });
 });
+
+for (const [locale, expectedLang, title, settings, game, rules] of [
+  ['zh-CN', 'zh-Hans', '选择游戏', '设置', '节奏精度', '按空格键、点击或轻触'],
+  ['zh-TW', 'zh-Hant', '選擇遊戲', '設定', '節奏精準度', '按空白鍵、點擊或輕觸'],
+  ['zh-HK', 'zh-Hant', '選擇遊戲', '設定', '節奏精準度', '按空白鍵、點擊或輕觸'],
+] as const) {
+  test.describe(`Chinese device language: ${locale}`, () => {
+    test.use({ locale });
+    test('renders the correct script and persists an explicit script override', async ({ page }) => {
+      await page.goto('/');
+      await expect(page.locator('html')).toHaveAttribute('lang', expectedLang);
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText(title);
+      await page.goto('/games/beat-accuracy/play');
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText(game);
+      await expect(page.getByText(rules, { exact: false })).toBeVisible();
+      await page.goto('/settings');
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText(settings);
+      await expect(page.locator('#settings-language')).toHaveValue('system');
+      const override = expectedLang === 'zh-Hans' ? 'zh-Hant' : 'zh-Hans';
+      await page.locator('#settings-language').selectOption(override);
+      await expect(page.locator('html')).toHaveAttribute('lang', override);
+      await page.reload();
+      await expect(page.locator('html')).toHaveAttribute('lang', override);
+      await page.locator('#settings-language').selectOption('system');
+      await expect(page.locator('html')).toHaveAttribute('lang', expectedLang);
+    });
+  });
+}

@@ -26,6 +26,10 @@ describe('locale negotiation', () => {
     expect(resolveLocale('ja', 'en')).toBe('ja');
     expect(resolveLocale('es', 'ja')).toBe('es');
     expect(resolveLocale('pt-BR', 'ja')).toBe('pt-BR');
+    expect(resolveLocale('zh-Hant', 'zh-Hans')).toBe('zh-Hant');
+    expect(matchPreferredLocale(['zh-CN', 'en-US'], ENABLED_LOCALES)).toBe('zh-Hans');
+    expect(matchPreferredLocale(['zh-TW', 'en-US'], ENABLED_LOCALES)).toBe('zh-Hant');
+    expect(matchPreferredLocale(['zh-HK', 'en-US'], ENABLED_LOCALES)).toBe('zh-Hant');
     expect(matchPreferredLocale(['pt-BR', 'en-US'], ENABLED_LOCALES)).toBe('pt-BR');
     expect(matchPreferredLocale(['es-MX', 'en-US'], ENABLED_LOCALES)).toBe('es');
     expect(resolveLocale('system', 'ja')).toBe('ja');
