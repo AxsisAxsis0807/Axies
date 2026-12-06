@@ -1,0 +1,72 @@
+# Axies — Development checkpoint 004
+Date: 2026-12-06 JST
+Work branch: feat/accessible-game-library
+Exact saved implementation SHA: 493f1ca55015170d0de8bbd731c83d1df8c7ac51
+Base: freebuff/54161cfef4672c15fc7de7f3 @ ad230098005df08d042605aea2bd4ab8f3250c4f
+Draft PR: https://github.com/AxsisAxsis0807/Axies/pull/1
+Previous checkpoint: checkpoint/003 (unchanged).
+No merge or production deploy performed.
+
+## New owner-approved direction
+- Prioritize 15 main locales (en, ja, es, pt-BR, zh-Hans, zh-Hant, ko, de, fr, ru, id, hi, ar, tr, vi); 47-locale expansion later.
+- Follow device/browser preferences automatically, manual override and persistence, fallback to English, stable responsive UI and unchanged game geometry/scoring.
+- Test each enabled locale at 320/390/768/1024/1440 px and all major screens, with RTL, translated strings and real devices before release.
+- Preview https://axies-dr65vc-preview.freebuff.site/ opened successfully in private Safari and mobile data according to owner; independent access and exact deployed SHA not verified. Production untouched by this session.
+- Freebuff reported .npmrc and build-directory fix, but the base branch is still identical to original SHA; those changes are not confirmed committed. Do not overwrite its published workspace.
+
+## This session
+15 files committed and remote work branch confirmed identical to 493f1ca55015170d0de8bbd731c83d1df8c7ac51. Locale target registry/ordered detection/script matching, manual preference validation, document language/direction, wrapping controls/sidebar, logical select positioning, LTR wrapper around active game, unclamped quick card descriptions, new unit and E2E tests. Fixed four invalid Testing Library exact properties from previous CI. Added docs/LOCALIZATION.md.
+Only en/ja are enabled; 13 other catalogs not yet authored or enabled. No claims of completed RTL, layout or translation verification. New E2E tests cover current two locales and manual override; no local tests executed by this session. Push CI run 47635099581 was queued at verification. Existing scoring-bucket fairness finding unresolved. Ten-round audit not completed; release BLOCKED. Continue with actual CI results, translations, full UI/RTL and physical input regression tests, share cards, SEO and independent audit.
+
+## Prior approved requirements and workflow (historical state follows)
+# Axies — Development checkpoint 003
+Date: 2026-12-06 (JST)
+
+## Restore coordinates
+- Repository: AxsisAxsis0807/Axies
+- Work branch: feat/accessible-game-library
+- Exact saved implementation SHA: 995dc6e6c31f03ada2e2329da51346a27d3a9fbb
+- Base: freebuff/54161cfef4672c15fc7de7f3 @ ad230098005df08d042605aea2bd4ab8f3250c4f
+- Draft PR: https://github.com/AxsisAxsis0807/Axies/pull/1
+- Checkpoint branch: checkpoint/003 (keep unchanged after recording)
+- This checkpoint branch adds this document to the exact saved implementation; the parent commit is the code snapshot.
+- No merge or production deployment approved or performed.
+
+## Owner-approved direction
+- Make the entry point casual and accessible; keep measurement precision and advanced information behind optional details.
+- Categories are headings, never folders or collapsed game lists. Show playable games directly; GENERAL first.
+- Retain ten categories: GENERAL, AIM, RHYTHM, MEMORY, FIGHTING, RACING, STRATEGY, INPUT, AWARENESS, PUZZLE.
+- Target 96 genuinely distinct games; exact remaining game specifications and allocation still need confirmation against prior design.
+- GENERAL has NO category playlist. Nine other categories each have an official sequential playlist.
+- Individual rankings remain separate by game and applicable rules/input. Playlist rankings are separate per playlist, not a universal aggregate ranking. Fix/version roster, order, difficulty, input, and scoring before ranking. Normalization not yet approved.
+- ChatGPT leads specification/basic implementation; Freebuff for larger batches and preview; Codex independent audit/debug as available. Prioritize correctness, specification fidelity, evidence, and safety; no fabricated verification.
+- No paid service, production release, or unauthorized merge. Preserve existing records and scoring rules.
+- Owner explicitly requests save/load checkpoint after EVERY development session.
+
+- Mandatory ten-round pre-merge audit for every PR, on the exact final SHA; FAIL/BLOCKED or absent evidence prevents merge. Independent final reviewer required. See docs/PRE_MERGE_AUDIT.md. No branch protection configured by this change.
+
+## Current implementation
+- Freebuff base contains 12 game modules: Reaction Time, Target Rush, Beat Accuracy, Visual Memory, Tap Speed, Choice Reaction, 4-Key Accuracy, Command Input, Start Reaction, Route Planning, Visual Search, Shape Matching.
+- PR #1 includes the original nine changed files plus the new pre-merge audit policy. Original nine files: home game library, compact cards, grouped Explore, optional advanced filters/settings, direct play links, EN/JA strings, tests, specification.
+- Existing game modules unchanged. No new games or playlist runtime yet.
+- 12/96 implemented in code, not all independently verified; 84 remain. 0/9 playlist runtimes. No global ranking backend. No completed independent ten-round audit. Preliminary ten-scope assessment: 1 scoped PASS, 2 FAIL, 7 BLOCKED. No merge.
+- Preview previously provided: https://axies-dr65vc-preview.freebuff.site/games/beat-accuracy/play (not verified to include PR #1).
+
+## Verification as of save
+- The saved implementation now includes the audit policy document; prior code errors remain unresolved. CI on this SHA failed typecheck twice and one run was cancelled. Exact diagnostics and ten-scope preliminary audit are recorded in docs/AUDIT_SLOT_002.md.
+- The previous implementation SHA 5abe5a08eb28a269a7b2b9f9b51cea4986587391 failed both CI runs at npm run typecheck: https://github.com/AxsisAxsis0807/Axies/actions/runs/47623970145 and https://github.com/AxsisAxsis0807/Axies/actions/runs/47623991288.
+- npm ci succeeded; lint, unit tests, build and Chromium E2E skipped. Exact compiler diagnostics retrieved: TS2769 for unsupported exact property in Testing Library ByRoleOptions, four locations in HomePage.test.tsx. iPhone Safari untested.
+- Status: FAIL / development checkpoint, not release-ready.
+
+## Next action
+1. Fix four unsupported exact options in HomePage.test.tsx (not Playwright); rerun CI and review tests. Resolve scoring-bucket identity and misleading cross-bucket ranking found in audit; preserve historical records. Do not treat checkpoint as a passing release.
+2. Verify home and direct-play flow on mobile, improve existing 12 game interactions.
+3. Confirm full game catalog/specifications, then implement remaining games in tested batches.
+4. Build nine category playlists with independent versioned scoring/rankings and no GENERAL playlist.
+5. Independent audit and real-device testing before approval.
+
+## Mandatory save/load procedure for future sessions
+Before changes: list checkpoint/* branches; read newest checkpoint document; verify its exact saved implementation SHA, work branch HEAD and PR status; compare approved constraints and any newer owner instructions. Never overwrite newer work with a stale snapshot. If divergence occurs, investigate and preserve both.
+After each development session: commit work to the active work branch (even if tests fail, clearly label the state); verify remote HEAD; check CI and actual results; create a new numbered checkpoint branch from the exact SHA; write a fresh DEVELOPMENT_CHECKPOINT.md recording approved specs, changes, verification evidence, failures, blockers, next actions, and restore coordinates. Verify saved branch and file. Never rewrite older checkpoint branches. No false PASS claims. Save failing work separately from approved releases. If restoring historical code, use a new recovery branch from saved implementation SHA; do not force-push or roll back main automatically.
+Checkpointing is an in-session workflow, not a background automation.
+
