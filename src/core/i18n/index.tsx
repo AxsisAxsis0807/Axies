@@ -8,15 +8,13 @@ import {
   type ReactNode,
 } from 'react';
 import { en, type MessageKey } from '@/locales/en';
-import { ja } from '@/locales/ja';
+import { CATALOGS } from '@/locales/catalogs';
 import { useAppData } from '@/core/storage/AppDataContext';
 
 import { detectLocale, resolveLocale, localeDirection, type Locale } from './localeConfig';
 
 export { detectLocale, resolveLocale, LOCALES } from './localeConfig';
 export type { Locale } from './localeConfig';
-
-const CATALOGS: Record<Locale, Record<MessageKey, string>> = { en, ja };
 
 export function translate(
   locale: Locale,

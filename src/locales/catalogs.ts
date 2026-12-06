@@ -1,0 +1,7 @@
+import type { Locale } from '@/core/i18n/localeConfig';
+import { en, type MessageKey } from './en';
+import { ja } from './ja';
+import { es } from './es';
+
+/** Every enabled locale must provide every canonical message key. */
+export const CATALOGS: Record<Locale, Record<MessageKey, string>> = { en, ja, es };

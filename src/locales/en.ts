@@ -495,7 +495,7 @@ export const en = {
     'All artwork, icons, copy and game rules on AXIES are original. No third-party game assets, audio or code are copied. External library licences apply to their packages only.',
   'about.statusTitle': 'Current status',
   'about.statusBody':
-    'This is the initial foundation release: twelve playable tests, local records, provisional ranks and English/Japanese interfaces. Accounts, global rankings and advertising are intentionally not implemented.',
+    'This is the initial foundation release: twelve playable tests, local records, provisional ranks and multilingual interfaces. Accounts, global rankings and advertising are intentionally not implemented.',
   'about.repoLabel': 'View the repository',
 
   'category.GENERAL.name': 'General',
