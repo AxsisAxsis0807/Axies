@@ -5,7 +5,7 @@ const routes = ['/', '/explore', '/leaderboards', '/statistics', '/profile', '/f
 
 const localeCases = [
   ['en-US', 'en'], ['ja-JP', 'ja'], ['es-MX', 'es'], ['pt-BR', 'pt-BR'],
-  ['zh-CN', 'zh-Hans'], ['zh-TW', 'zh-Hant'],
+  ['zh-CN', 'zh-Hans'], ['zh-TW', 'zh-Hant'], ['ko-KR', 'ko'],
 ] as const;
 
 for (const [locale, expectedLang] of localeCases) {
@@ -98,3 +98,18 @@ for (const [locale, expectedLang, title, settings, game, rules] of [
     });
   });
 }
+
+test.describe('Korean device language', () => {
+  test.use({ locale: 'ko-KR' });
+  test('renders translated home, settings and game instructions', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.locator('html')).toHaveAttribute('lang', 'ko');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('게임 선택');
+    await page.goto('/settings');
+    await expect(page.locator('#settings-language')).toHaveValue('system');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('설정');
+    await page.goto('/games/beat-accuracy/play');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('리듬 정확도');
+    await expect(page.getByText(/스페이스바를 누르거나 클릭 또는 터치하세요/)).toBeVisible();
+  });
+});

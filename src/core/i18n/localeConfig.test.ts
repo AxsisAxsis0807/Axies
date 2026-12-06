@@ -27,6 +27,8 @@ describe('locale negotiation', () => {
     expect(resolveLocale('es', 'ja')).toBe('es');
     expect(resolveLocale('pt-BR', 'ja')).toBe('pt-BR');
     expect(resolveLocale('zh-Hant', 'zh-Hans')).toBe('zh-Hant');
+    expect(resolveLocale('ko', 'ja')).toBe('ko');
+    expect(matchPreferredLocale(['ko-KR', 'en-US'], ENABLED_LOCALES)).toBe('ko');
     expect(matchPreferredLocale(['zh-CN', 'en-US'], ENABLED_LOCALES)).toBe('zh-Hans');
     expect(matchPreferredLocale(['zh-TW', 'en-US'], ENABLED_LOCALES)).toBe('zh-Hant');
     expect(matchPreferredLocale(['zh-HK', 'en-US'], ENABLED_LOCALES)).toBe('zh-Hant');

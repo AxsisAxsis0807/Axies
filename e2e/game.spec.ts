@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 test('completes a Reaction Time run and records the score', async ({ page }) => {
   await page.goto('/games/reaction-time');
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Reaction Time');
-  await page.getByRole('button', { name: 'Start measured run' }).click();
+  await page.getByRole('link', { name: 'Start measured run', exact: true }).click();
 
   await expect(page).toHaveURL(/\/games\/reaction-time\/play$/);
   await page.getByRole('button', { name: 'Start', exact: true }).click();
@@ -11,7 +11,12 @@ test('completes a Reaction Time run and records the score', async ({ page }) => 
   for (let trial = 0; trial < 5; trial += 1) {
     const tapButton = page.getByRole('button', { name: 'Tap now.' });
     await expect(tapButton).toBeVisible({ timeout: 15_000 });
+    // Exercise a valid reaction, not the game's intentional <120ms rejection path.
+    await page.waitForTimeout(200);
     await tapButton.click();
+    if (trial < 4) {
+      await expect(page.getByRole('button', { name: 'Wait for green — do not tap early.' })).toBeVisible();
+    }
   }
 
   await expect(page.getByText('Result', { exact: true })).toBeVisible({ timeout: 15_000 });

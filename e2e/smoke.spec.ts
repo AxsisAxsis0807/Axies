@@ -50,7 +50,7 @@ test.describe('routes', () => {
     await page.goto('/explore');
     await page.getByRole('link', { name: 'Details for Reaction Time', exact: true }).first().click();
     await expect(page).toHaveURL(/\/games\/reaction-time$/);
-    await expect(page.getByRole('button', { name: 'Start measured run' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Start measured run', exact: true })).toBeVisible();
   });
 });
 
