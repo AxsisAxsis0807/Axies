@@ -265,3 +265,23 @@ describe('record-aware memory ranking', () => {
     expect(JSON.stringify(historical)).toBe(before);
   });
 });
+
+describe('reaction timing integrity', () => {
+  it.each(['reaction', 'start'])('excludes below-floor %s scores without touching earlier versions', gameId => {
+    const game = GAME_CATALOG.find(item => item.id === gameId)!;
+    const valid = catalogRecord(gameId, { score: 120 });
+    const impossible = { ...valid, id: 'too-early', score: 119 };
+    expect(isComparableRecord(game, valid)).toBe(true);
+    expect(isComparableRecord(game, impossible)).toBe(false);
+    expect(scoreRank(game, impossible)).toBe('UNRANKED');
+    expect(currentBucketBests(game, [impossible, valid])).toEqual([valid]);
+    expect(isComparableRecord(game, { ...impossible, rulesVersion: '1.0.0' })).toBe(true);
+  });
+  it('honors the actual Reaction Time maximum without imposing it on Start Reaction', () => {
+    const reaction = GAME_CATALOG.find(item => item.id === 'reaction')!;
+    const start = GAME_CATALOG.find(item => item.id === 'start')!;
+    expect(isComparableRecord(reaction, catalogRecord('reaction', { score: 3000 }))).toBe(true);
+    expect(isComparableRecord(reaction, catalogRecord('reaction', { score: 3001 }))).toBe(false);
+    expect(isComparableRecord(start, catalogRecord('start', { score: 3001 }))).toBe(true);
+  });
+});

@@ -34,6 +34,9 @@ export function isComparableRecord(game: GameDefinition, record: ScoreRecord): b
   )) return false;
   const expectedDuration = game.id === 'tapspeed' ? Number(record.settings.duration) : game.durationSec;
   if (record.durationSec !== expectedDuration) return false;
+  // The runtime rejects anticipatory responses; impossible current-rule averages cannot rank.
+  if ((game.id === 'reaction' || game.id === 'start') && record.score < 120) return false;
+  if (game.id === 'reaction' && record.score > 3000) return false;
   if (record.unit === 'cpm' && record.score > 500) return false;
   if (game.id === 'beat' && record.score > 1000) return false;
   if (game.id === 'memory') {
