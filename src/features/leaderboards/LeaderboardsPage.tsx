@@ -231,7 +231,7 @@ export default function LeaderboardsPage() {
                     {rows.map((record) => (
                       <tr key={record.id} className="border-t border-line">
                         <td className="px-4 py-3">
-                          {record.rulesVersion === game.rulesVersion ? t(rankKey(scoreRank(game, record.score))) : '—'}
+                          {record.rulesVersion === game.rulesVersion ? t(rankKey(scoreRank(game, record))) : '—'}
                         </td>
                         <td className="px-2 py-3">{t(inputKey(record.inputMethod))}</td>
                         <td className="px-2 py-3">{t(difficultyKey(record.difficulty))}</td>

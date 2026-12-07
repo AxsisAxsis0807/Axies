@@ -17,8 +17,7 @@ import type {
 import { bucketKey, isBetter } from '@/core/types';
 import { detectDeviceClass } from '@/core/input/device';
 import { useGameSession } from '@/core/gameplay/useGameSession';
-import { rankForScore } from '@/core/scoring/rank';
-import { bestInBucket, isComparableRecord } from '@/core/scoring/records';
+import { bestInBucket, isComparableRecord, scoreRank } from '@/core/scoring/records';
 import { createId } from '@/core/storage/schema';
 import { playCue } from '@/core/audio/cues';
 import { Button } from '@/components/ui/Button';
@@ -98,10 +97,7 @@ export function GameRunner({ game, onExit }: { game: GameDefinition; onExit: () 
         sessionMs,
       };
 
-      const rank: RankTier = rankForScore(
-        { direction: game.score.direction, thresholds: game.rankThresholds },
-        outcome.score,
-      );
+      const rank: RankTier = scoreRank(game, record);
 
       const comparable = isComparableRecord(game, record);
       const saveStatus = comparable ? await addRecord(record) : 'failed';

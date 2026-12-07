@@ -27,7 +27,7 @@ function GameDetailPage({ game }: { game: GameDefinition }) {
   const { t } = useI18n();
   const { records, settings } = useAppData();
   const pb = latestConditionBest(game, records);
-  const rank = pb ? scoreRank(game, pb.score) : 'UNRANKED';
+  const rank = pb ? scoreRank(game, pb) : 'UNRANKED';
   const runs = records.filter((record) => record.gameId === game.id).length;
   const resolved = resolveSettings(game, settings.gameSettings[game.id]);
   const related = GAME_CATALOG.filter(

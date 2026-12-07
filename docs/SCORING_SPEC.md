@@ -45,7 +45,7 @@ A sequence of targets (12/20). Score is the mean time from target appearance to 
 - Metrics include hits, misses and mean time.
 
 ### Beat Accuracy — Rhythm — `ms`, lower
-Notes at 100/120/140 BPM. The score is the mean absolute timing error against the beat grid, in milliseconds.
+Notes at 100/120/140 BPM. Since rules 1.2.0, the primary score is the penalized timing error described in the rhythm scoring revision below; raw mean absolute timing error is a separate metric.
 
 - A visual beat is used; audio is optional and never required.
 - Early/late taps beyond the scoring window count as misses.
@@ -53,8 +53,8 @@ Notes at 100/120/140 BPM. The score is the mean absolute timing error against th
 ### Visual Memory — Memory — `pts`, higher
 Six or ten rounds on a 4×4/5×5 grid. Cells flash, then the player selects them. Score is the total number of correctly recalled cells across rounds.
 
-- Wrong cells cost accuracy but the score stays a count of correct cells.
-- Metrics: correct cells, wrong cells, rounds.
+- Each distinct selection consumes one attempt, including wrong cells; duplicates are ignored. The primary score counts correct cells.
+- Metrics: correct cells, wrong cells and accuracy.
 
 ### Tap Speed — Input — `TPS`, higher
 A fixed 5/10/20 second window. Score is valid taps ÷ elapsed seconds.
@@ -70,7 +70,7 @@ Twelve or twenty trials. An arrow appears after 500–1300 ms; the player choose
 - Metrics: correct, misses, timeouts, accuracy %, mean correct reaction time.
 
 ### 4-Key Accuracy — Rhythm — `%`, higher
-Notes or chords on four lanes at 100/120/140 BPM. Score is `correct / total notes × 100`.
+Notes or chords on four lanes at 100/120/140 BPM. Score since rules 1.2.0 is `100 × hits / (total notes + stray presses)`, rounded to one decimal.
 
 - Wrong-lane hits and missed notes reduce accuracy.
 - Keyboard lanes use the keybinds in Settings.
@@ -111,8 +111,8 @@ Metrics exist to explain a run, never to replace the primary score: averages, be
 
 ## 5. Personal bests
 
-- A personal best is the best record for a game, optionally filtered by input method.
-- The result screen compares against the **same bucket** (input, difficulty, duration, rules version) using `bestInBucket`.
+- A personal best is the best comparable record in an exact condition bucket; compact summaries use the latest current-version bucket.
+- The result screen compares against the **same bucket** (game, input, difficulty, duration, rules version, canonical settings) using `bestInBucket`.
 - `delta = new score − previous best`, displayed with sign and unit. For lower-is-better games a negative delta is an improvement.
 - Equal scores are not "new best". The earliest achieved score wins tie-breaks in `bestRecord`.
 
@@ -152,7 +152,7 @@ Visual Memory and Command Input also use rules 1.2.0 after duplicate/rapid-input
 Beat lead-in no longer displays phantom sweeps and remaining beats count elapsed judgement windows, independent of hits. Four-Key notes are centred on the physical judgement line at their scheduled time. Scoring windows and formulas unchanged; gameVersion 1.0.1 for both. Deterministic runtime tests cover hits, boundary inputs, duplicates, missed notes, stray presses and all six two-lane chords. These are simulated-clock tests, not hardware latency measurements.
 
 ## Visual Memory rules 1.3.0
-Each round accepts exactly as many distinct selections as the flashed pattern contains. A wrong cell consumes one attempt; repeated selections of either a correct or wrong cell are ignored. After the attempt budget is exhausted, the next round begins. Score remains total correct cells, accuracy is correct cells divided by total available attempts, and invalidTrials counts wrong distinct selections. Earlier rules 1.0–1.2 records remain unchanged and separate. Rank thresholds are still provisional; calibration across round counts is unresolved (the six-round maximum is 24, below the current Grandmaster threshold of 28).
+Each round accepts exactly as many distinct selections as the flashed pattern contains. A wrong cell consumes one attempt; repeated selections of either a correct or wrong cell are ignored. After the attempt budget is exhausted, the next round begins. Score remains total correct cells, accuracy is correct cells divided by total available attempts, and invalidTrials counts wrong distinct selections. Earlier rules 1.0–1.2 records remain unchanged and separate. The old literal thresholds had a six-round maximum of 24 below Grandmaster 28. Rules 1.4.0 correct this as documented below.
 
 ## Rhythm scoring rules 1.2.0 (draft calibration)
 Beat Accuracy retains its ±180 ms judgement window and first-attempt-per-beat logic. Its main score is round((sum absolute hit errors + 180 × (missed beats + extra presses)) / total beats), capped at 1000 ms; zero hits score 1000 ms. Extra presses are duplicate inputs in an already consumed beat's interval; inputs outside the chart's beat intervals remain ignored. An out-of-window first attempt consumes that beat and is counted as one missed beat, not twice. Raw mean error, best and deviation describe hits only and are omitted for zero hits. Invalid trials include misses and extra presses. Four-Key score is round to one decimal of 100 × hits / (total notes + stray presses); no hits score zero. Unhit notes count as misses even if no final render frame updated their elements. Chords select distinct lanes without a retry loop. Prior records remain unchanged and separated by rulesVersion. Existing rank thresholds remain provisional and are not empirically calibrated. These penalty formulas are draft design decisions pending owner/final review.
@@ -162,3 +162,6 @@ Choice Reaction, Route Planning and Shape Matching use rules 1.2.0; Command Inpu
 
 ## Unambiguous puzzle generation repair
 Route Planning 1.3.0 always has one shortest route, including bounded retry fallback. Shape Matching 1.3.0 canonicalizes rotations for circular and 90-degree-symmetric shapes, builds distinct distractors from a finite set, and always has exactly one matching option. Visual Search 1.4.0 selects the different kind from the other five without a retry loop. CPM formulas unchanged; previous records retain their rules versions. Actual rendered equivalence still needs browser visual verification.
+
+## Visual Memory ranking revision 1.4.0 (provisional)
+The point score, pattern lengths, timing and input rules remain unchanged. Rank thresholds use ceil(reference threshold × condition maximum / 28), with reference weights 6/10/13/16/19/22/25/28. For six rounds: 6/9/12/14/17/19/22/24. For ten rounds: 11/18/24/29/34/40/45/50. Both available grids have the same maximum for each round count. Grandmaster requires perfect recall. This is a provisional mathematical calibration decision, not empirical difficulty equivalence across grids, or a percentile. Rules 1.3.0 and earlier remain stored and visible as historical scores without a new current tier; no historical score is recalculated. All twelve catalog games have automated threshold order and boundary checks over their supported settings. Other eleven bands are unchanged; empirical calibration is still pending.

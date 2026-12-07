@@ -1,7 +1,8 @@
 import type { GameDefinition } from '@/games/registry/types';
 import type { GameSettings, ScoreBucket, ScoreRecord } from '@/core/types';
 import { bucketKey, isBetter } from '@/core/types';
-import { rankForScore } from '@/core/scoring/rank';
+import { rankForScore, rankRuleForGame } from '@/core/scoring/rank';
+import { memoryMaximum } from '@/games/memory/memoryRules';
 
 export function recordBucket(record: ScoreRecord): ScoreBucket {
   return {
@@ -36,11 +37,8 @@ export function isComparableRecord(game: GameDefinition, record: ScoreRecord): b
   if (record.unit === 'cpm' && record.score > 500) return false;
   if (game.id === 'beat' && record.score > 1000) return false;
   if (game.id === 'memory') {
-    const rounds = Number(record.settings.rounds);
-    const cells = Number(record.settings.grid) ** 2;
-    let maximum = 0;
-    for (let round = 0; round < rounds; round++) maximum += Math.min(cells - 1, 3 + Math.floor(round / 2));
-    if (!Number.isInteger(record.score) || record.score > maximum) return false;
+    const maximum = memoryMaximum(record.settings);
+    if (maximum === null || !Number.isInteger(record.score) || record.score > maximum) return false;
   }
   return true;
 }
@@ -94,11 +92,9 @@ export function latestPerGame(records: ScoreRecord[]): Map<string, ScoreRecord> 
   return map;
 }
 
-export function scoreRank(game: GameDefinition, score: number): ReturnType<typeof rankForScore> {
-  return rankForScore(
-    { direction: game.score.direction, thresholds: game.rankThresholds },
-    score,
-  );
+export function scoreRank(game: GameDefinition, record: ScoreRecord): ReturnType<typeof rankForScore> {
+  if (record.rulesVersion !== game.rulesVersion || !isComparableRecord(game, record)) return 'UNRANKED';
+  return rankForScore(rankRuleForGame(game, record.settings), record.score);
 }
 
 /** One independent best per condition, ordered by the most recent run in that condition. */
@@ -128,7 +124,7 @@ export function bestRankForGame(
   records: ScoreRecord[],
 ): ReturnType<typeof rankForScore> {
   const pb = latestConditionBest(game, records);
-  return pb ? scoreRank(game, pb.score) : 'UNRANKED';
+  return pb ? scoreRank(game, pb) : 'UNRANKED';
 }
 
 export function countRuns(records: ScoreRecord[], gameId: string): number {

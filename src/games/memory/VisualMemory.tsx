@@ -4,6 +4,7 @@ import { settingNumber } from '@/games/registry';
 import type { InputMethod } from '@/core/types';
 import { inputMethodFromPointer } from '@/core/input/device';
 import { cn } from '@/utils/cn';
+import { memoryPatternLength } from './memoryRules';
 
 function pickCells(count: number, total: number): number[] {
   const pool = Array.from({ length: total }, (_, index) => index);
@@ -68,7 +69,7 @@ export default function VisualMemory({ settings, finish, setHud, sound, t }: Gam
   useEffect(() => {
     if (finished.current) return;
     clearTimers();
-    const length = Math.min(cellCount - 1, 3 + Math.floor(round / 2));
+    const length = memoryPatternLength(round, grid);
     const cells = pickCells(length, cellCount);
     setPattern(cells);
     setPhase('show');
@@ -111,7 +112,7 @@ export default function VisualMemory({ settings, finish, setHud, sound, t }: Gam
     });
 
     return clearTimers;
-  }, [round, cellCount, clearTimers, rounds, setHud, sound]);
+  }, [round, cellCount, clearTimers, rounds, grid, setHud, sound]);
 
   const selectCell = (cell: number, method: InputMethod) => {
     if (phase !== 'recall' || finished.current || roundDone.current) return;

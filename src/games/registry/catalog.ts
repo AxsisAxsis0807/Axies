@@ -107,7 +107,7 @@ export const GAME_CATALOG: GameDefinition[] = [
   {
     ...base,
     id: 'memory',
-    rulesVersion: '1.3.0',
+    rulesVersion: '1.4.0',
     slug: 'visual-memory',
     nameKey: 'game.memory.name',
     taglineKey: 'game.memory.tagline',
@@ -122,6 +122,7 @@ export const GAME_CATALOG: GameDefinition[] = [
       select('rounds', 'setting.rounds', '6', [option('6', 'option.6'), option('10', 'option.10')]),
       select('grid', 'setting.grid', '4', [option('4', 'option.grid4'), option('5', 'option.grid5')]),
     ],
+    // Reference weights normalized by rankRuleForGame to each condition's maximum.
     rankThresholds: bands([6, 10, 13, 16, 19, 22, 25, 28]),
     accent: categoryAccent('MEMORY'),
     preview: { glyph: '▦', pattern: 'grid' },

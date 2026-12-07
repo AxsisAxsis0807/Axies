@@ -200,7 +200,7 @@ export default function StatisticsPage() {
               {ranked.slice(0, 4).map(({ game, record }) => (
                 <li key={record.id} className="flex flex-wrap items-center justify-between gap-2 text-sm">
                   <span className="min-w-0 flex-1 break-words">{t(game.nameKey)}<span className="block text-[11px] text-muted">{recordConditionLabel(game, record, t)}</span></span>
-                  <Badge tone="accent">{t(rankKey(scoreRank(game, record.score)))}</Badge>
+                  <Badge tone="accent">{t(rankKey(scoreRank(game, record)))}</Badge>
                 </li>
               ))}
             </ul>

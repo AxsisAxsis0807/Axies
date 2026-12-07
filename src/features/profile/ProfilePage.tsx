@@ -205,7 +205,7 @@ export default function ProfilePage() {
                         <span className="min-w-0 flex-1 break-words">{t(game.nameKey)}<span className="block text-[11px] text-muted">{recordConditionLabel(game, record, t)}</span></span>
                         <span className="flex shrink-0 items-center gap-2">
                           <span className="font-medium tabular">{formatScore(record.score, record.unit)}</span>
-                          <Badge tone="accent">{t(rankKey(scoreRank(game, record.score)))}</Badge>
+                          <Badge tone="accent">{t(rankKey(scoreRank(game, record)))}</Badge>
                         </span>
                       </Link>
                     </li>

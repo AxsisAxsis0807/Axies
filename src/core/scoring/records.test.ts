@@ -152,8 +152,8 @@ function catalogRecord(gameId: string, overrides: Partial<ScoreRecord> = {}): Sc
 describe('Visual Memory rule revision', () => {
   it('keeps previous fixed-score results out of the new rules bucket', () => {
     const game = GAME_CATALOG.find((item) => item.id === 'memory')!;
-    expect(game.rulesVersion).toBe('1.3.0');
-    const old = catalogRecord('memory', { score: 24, rulesVersion: '1.2.0' });
+    expect(game.rulesVersion).toBe('1.4.0');
+    const old = catalogRecord('memory', { score: 24, rulesVersion: '1.3.0' });
     const current = { ...old, id: 'new-memory', score: 18, rulesVersion: game.rulesVersion };
     expect(bestInBucket([old, current], recordBucket(current), false)?.score).toBe(18);
     expect(currentBucketBests(game, [old, current])).toEqual([current]);

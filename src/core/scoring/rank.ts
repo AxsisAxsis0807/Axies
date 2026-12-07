@@ -1,5 +1,7 @@
-import type { RankThreshold, RankTier, ScoreDirection } from '@/core/types';
+import type { GameSettings, RankThreshold, RankTier, ScoreDirection } from '@/core/types';
 import { RANK_TIERS } from '@/core/types';
+import type { GameDefinition } from '@/games/registry/types';
+import { memoryMaximum } from '@/games/memory/memoryRules';
 
 export interface RankRule {
   direction: ScoreDirection;
@@ -20,7 +22,7 @@ export function rankIndex(tier: RankTier): number {
 
 /** Highest qualifying tier for a score. Thresholds are provisional calibration values. */
 export function rankForScore(rule: RankRule, score: number): RankTier {
-  if (!Number.isFinite(score)) return 'UNRANKED';
+  if (!Number.isFinite(score) || score < 0) return 'UNRANKED';
   const ordered = [...rule.thresholds].sort(
     (a, b) => RANK_INDEX[b.rank] - RANK_INDEX[a.rank],
   );
@@ -42,6 +44,7 @@ export interface RankProgress {
 }
 
 export function rankProgress(rule: RankRule, score: number): RankProgress {
+  if (!Number.isFinite(score) || score < 0) return { current: 'UNRANKED', next: null, ratio: 0, remaining: null };
   const current = rankForScore(rule, score);
   const ascending = [...rule.thresholds].sort(
     (a, b) => RANK_INDEX[a.rank] - RANK_INDEX[b.rank],
@@ -70,4 +73,19 @@ export function bestRank(rule: RankRule, scores: number[]): RankTier {
     const tier = rankForScore(rule, score);
     return RANK_INDEX[tier] > RANK_INDEX[best] ? tier : best;
   }, 'UNRANKED');
+}
+
+/** Memory bands retain the old relative spacing, normalized to a perfect run.
+ * Catalog bands are the 28-point reference, not literal current memory cutoffs.
+ * Other games retain their existing provisional calibration.
+ */
+export function rankRuleForGame(game: GameDefinition, settings?: GameSettings): RankRule {
+  const rule: RankRule = { direction: game.score.direction, thresholds: game.rankThresholds };
+  if (game.id !== 'memory') return rule;
+  const maximum = settings ? memoryMaximum(settings) : null;
+  if (maximum === null) return { ...rule, thresholds: [] };
+  return { ...rule, thresholds: game.rankThresholds.map(threshold => ({
+    rank: threshold.rank,
+    min: Math.ceil(threshold.min * maximum / 28),
+  })) };
 }

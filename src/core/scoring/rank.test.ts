@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { bestRank, rankForScore, rankProgress } from '@/core/scoring/rank';
-import type { RankThreshold } from '@/core/types';
+import { bestRank, rankForScore, rankProgress, rankRuleForGame } from '@/core/scoring/rank';
+import { RANK_TIERS, type RankThreshold, type GameSettings } from '@/core/types';
+import { GAME_CATALOG } from '@/games/registry/catalog';
+import { memoryMaximum } from '@/games/memory/memoryRules';
 
 const higher: RankThreshold[] = [
   { rank: 'IRON', min: 10 },
@@ -71,5 +73,45 @@ describe('lower-is-better rank progress', () => {
     expect(rankProgress(rule, 90)).toMatchObject({ current: 'IRON', next: 'BRONZE', remaining: 10 });
     expect(rankProgress(rule, 100)).toMatchObject({ current: 'UNRANKED', next: 'IRON', remaining: 10 });
     expect(rankProgress(rule, 20)).toMatchObject({ current: 'GRANDMASTER', next: null, remaining: null });
+  });
+});
+
+describe('all catalog rank boundaries', () => {
+  it.each(GAME_CATALOG.map(game => [game.id, game] as const))('%s has all eight ordered, reachable rank boundaries', (_id, game) => {
+    const combinations = game.settings.reduce<GameSettings[]>((acc, setting) =>
+      acc.flatMap(settings => setting.options.map(option => ({ ...settings, [setting.id]: option.value }))), [{}]);
+    for (const settings of combinations) {
+      const rule = rankRuleForGame(game, settings);
+      expect(rule.thresholds.map(t => t.rank)).toEqual(RANK_TIERS.slice(1));
+      for (const [i, threshold] of rule.thresholds.entries()) {
+        expect(Number.isFinite(threshold.min)).toBe(true);
+        expect(threshold.min).toBeGreaterThanOrEqual(0);
+        if (i > 0) {
+          expect(rule.direction === 'higher' ? threshold.min > rule.thresholds[i - 1]!.min : threshold.min < rule.thresholds[i - 1]!.min).toBe(true);
+        }
+        expect(rankForScore(rule, threshold.min)).toBe(threshold.rank);
+        const worse = threshold.min + (rule.direction === 'lower' ? 0.001 : -0.001);
+        expect(rankForScore(rule, worse)).toBe(RANK_TIERS[i]);
+      }
+      if (game.id === 'memory') expect(rule.thresholds.at(-1)!.min).toBe(memoryMaximum(settings));
+      if (game.score.unit === '%') expect(rule.thresholds.at(-1)!.min).toBeLessThanOrEqual(100);
+      if (game.score.unit === 'cpm') expect(rule.thresholds.at(-1)!.min).toBeLessThanOrEqual(500);
+      if (game.id === 'reaction' || game.id === 'start') expect(rule.thresholds.at(-1)!.min).toBeGreaterThanOrEqual(120);
+    }
+  });
+  it.each([['6', '4', 24], ['6', '5', 24], ['10', '4', 50], ['10', '5', 50]] as const)('memory %s rounds on grid %s requires exactly %s points for Grandmaster', (rounds, grid, max) => {
+    const game = GAME_CATALOG.find(item => item.id === 'memory')!;
+    const settings = { rounds, grid };
+    const rule = rankRuleForGame(game, settings);
+    expect(memoryMaximum(settings)).toBe(max);
+    expect(rankForScore(rule, max)).toBe('GRANDMASTER');
+    expect(rankForScore(rule, max - 1)).toBe('MASTER');
+    expect(rankProgress(rule, max - 1).remaining).toBe(1);
+  });
+  it('does not rank unknown memory conditions or negative timing values', () => {
+    const game = GAME_CATALOG.find(item => item.id === 'memory')!;
+    expect(rankForScore(rankRuleForGame(game, { rounds: '7', grid: '4' }), 24)).toBe('UNRANKED');
+    expect(rankForScore({ direction: 'lower', thresholds: lower }, -1)).toBe('UNRANKED');
+    expect(rankProgress({ direction: 'lower', thresholds: lower }, NaN)).toEqual({ current: 'UNRANKED', next: null, ratio: 0, remaining: null });
   });
 });

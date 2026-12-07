@@ -38,7 +38,8 @@ All current bands are **provisional calibration values** (`rankProvisional: true
 | Reaction Time | lower (ms) | 400 | 325 | 285 | 255 | 230 | 210 | 195 | 180 |
 | Target Rush | lower (ms) | 1900 | 1500 | 1250 | 1050 | 900 | 800 | 700 | 600 |
 | Beat Accuracy | lower (ms) | 160 | 110 | 80 | 60 | 45 | 32 | 25 | 18 |
-| Visual Memory | higher (pts) | 6 | 10 | 13 | 16 | 19 | 22 | 25 | 28 |
+| Visual Memory (6 rounds, rules 1.4.0) | higher (pts) | 6 | 9 | 12 | 14 | 17 | 19 | 22 | 24 |
+| Visual Memory (10 rounds, rules 1.4.0) | higher (pts) | 11 | 18 | 24 | 29 | 34 | 40 | 45 | 50 |
 | Tap Speed | higher (TPS) | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 |
 | Choice Reaction | higher (cpm) | 9 | 13 | 17 | 21 | 26 | 32 | 38 | 45 |
 | 4-Key Accuracy | higher (%) | 45 | 60 | 70 | 78 | 85 | 90 | 94 | 97 |
@@ -115,3 +116,6 @@ Canonical sorted settings entries are now part of bucket identity. Exact duratio
 
 ## 10. Personal summary conditions
 Profile shows independent current-version personal bests by bucket, with exact conditions. Compact game summaries show the best of the latest played current-version bucket, never the numerical optimum across conditions. Statistics uses the explicitly selected bucket and localized conditions. Historical records remain in history. Provisional threshold calibration across setting variants remains unverified.
+
+## 11. Condition-aware memory rank
+Use the record's exact settings and rules version to calculate its current tier. The 1.4.0 thresholds above are proportional to the available correct cells and require perfect recall for Grandmaster. Historical rules stay separate and do not receive a current tier. All other rank thresholds remain provisional and unchanged.

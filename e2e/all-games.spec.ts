@@ -149,7 +149,8 @@ test('Visual Memory completes six rounds from observed flashes without duplicate
     total += seen.length;
     for (const index of seen) await buttons.nth(index).click();
   }
-  await result(page, 'memory', { validTrials: total, invalidTrials: 0, score: total, inputMethod: 'mouse', rulesVersion: '1.3.0' });
+  await result(page, 'memory', { validTrials: total, invalidTrials: 0, score: total, inputMethod: 'mouse', rulesVersion: '1.4.0' });
+  await expect(page.getByText('Grandmaster', { exact: true })).toBeVisible();
 });
 
 test('Beat Accuracy completes a no-input run with all beats missed', async ({ page }) => {
