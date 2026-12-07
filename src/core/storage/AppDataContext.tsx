@@ -167,6 +167,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
     if (!result.ok || result.raw === undefined) {
       setStorageOk(false);
       if (result.reason === 'parse') setRecoveryAvailable(getRecoveryRaw() !== null);
+      refreshJournal();
       return false;
     }
     primaryRaw.current = result.raw;
@@ -174,7 +175,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
     setStorageOk(true);
     setState(next);
     return true;
-  }, [state]);
+  }, [state, refreshJournal]);
 
   const addRecord = useCallback((record: ScoreRecord): RunSaveStatus => {
     const result = saveRunRecord(state, record, primaryRaw.current);
@@ -186,9 +187,10 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
     } else if (result.status === 'failed') {
       setStorageOk(false);
       setRecoveryAvailable(getRecoveryRaw() !== null);
+      refreshJournal();
     }
     return result.status;
-  }, [state]);
+  }, [state, refreshJournal]);
 
   const toggleFavorite = useCallback((gameId: string) => {
     let added = false;
@@ -231,36 +233,39 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
     if (primaryRaw.current === undefined) return false;
     const replacement = { ...next, updatedAt: Date.now() };
     const result = replaceStateWithBackup(state, replacement, primaryRaw.current);
-    if (!result.ok || result.raw === undefined) { setBackupAvailable(readBackup() !== null); return false; }
+    if (!result.ok || result.raw === undefined) { setBackupAvailable(readBackup() !== null); setStorageOk(false); refreshJournal(); return false; }
     primaryRaw.current = result.raw;
     setBackupAvailable(true);
     lastPersisted.current = replacement;
     setStorageOk(true);
     setRecoveryAvailable(getRecoveryRaw() !== null);
     setState(replacement);
+    refreshJournal();
     return true;
-  }, [state]);
+  }, [state, refreshJournal]);
 
   const restoreBackup = useCallback(() => {
     const backup = readBackup();
     if (!backup || primaryRaw.current === undefined) return false;
     const replacement = { ...backup, updatedAt: Date.now() };
     const result = replaceStateWithBackup(state, replacement, primaryRaw.current);
-    if (!result.ok || result.raw === undefined) return false;
+    if (!result.ok || result.raw === undefined) { setStorageOk(false); refreshJournal(); return false; }
     primaryRaw.current = result.raw;
     setBackupAvailable(true);
     lastPersisted.current = replacement;
     setStorageOk(true);
     setRecoveryAvailable(getRecoveryRaw() !== null);
     setState(replacement);
+    refreshJournal();
     return true;
-  }, [state]);
+  }, [state, refreshJournal]);
 
   const clearAll = useCallback(() => {
     if (primaryRaw.current === undefined || !removeStoredState(primaryRaw.current)) {
       setStorageOk(false);
       setBackupAvailable(readBackup() !== null);
       setRecoveryAvailable(getRecoveryRaw() !== null);
+      refreshJournal();
       return false;
     }
     const empty = createInitialState();
