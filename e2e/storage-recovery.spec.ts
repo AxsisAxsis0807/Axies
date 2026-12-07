@@ -145,3 +145,23 @@ test('IndexedDB fallback serializes competing writes when Web Locks is unavailab
     }))).toBe(true);
   } finally { await other.close(); }
 });
+
+test('restoring a backup refreshes the visible profile draft without a reload', async ({ page }) => {
+  await page.goto('/settings');
+  await page.locator('#settings-language').selectOption('en');
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('axies.state.v1') ?? '{}').settings?.language)).toBe('en');
+  await page.evaluate(() => {
+    const state = JSON.parse(localStorage.getItem('axies.state.v1')!);
+    state.profile = { displayName: 'Restored name', avatar: '◆' };
+    localStorage.setItem('axies.state.backup', JSON.stringify(state));
+    state.profile = { displayName: 'Current name', avatar: '◎' };
+    localStorage.setItem('axies.state.v1', JSON.stringify(state));
+  });
+  await page.goto('/profile');
+  await expect(page.locator('#profile-name')).toHaveValue('Current name');
+  await page.locator('#profile-name').fill('Unsaved draft');
+  await page.getByRole('button', { name: 'Restore backup', exact: true }).click();
+  await expect(page.locator('#profile-name')).toHaveValue('Restored name');
+  await expect(page.getByRole('button', { name: /◆$/ })).toHaveAttribute('aria-pressed', 'true');
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('axies.state.v1')!).profile.displayName)).toBe('Restored name');
+});

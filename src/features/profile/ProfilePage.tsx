@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Download, HardDrive, ShieldCheck, Trash2, Upload, UserRound } from 'lucide-react';
 import { useI18n } from '@/core/i18n';
@@ -43,16 +43,23 @@ export default function ProfilePage() {
   const [importing, setImporting] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
 
+  // A successfully restored/imported profile replaces the form snapshot too.
+  // Failed writes leave profile unchanged and retain the user's unsaved draft.
+  useEffect(() => {
+    setName(profile.displayName);
+    setAvatar(profile.avatar);
+  }, [profile]);
+
   usePageMeta({
     title: t('seo.profileTitle'),
     description: t('seo.profileDescription'),
     path: '/profile',
   });
 
-  const ranked = GAME_CATALOG.flatMap((game) => currentBucketBests(game, records).map((record) => ({ game, record })));
+  const ranked = useMemo(() => GAME_CATALOG.flatMap((game) => currentBucketBests(game, records).map((record) => ({ game, record }))), [records]);
   const rankedGames = new Set(ranked.map(({ game }) => game.id)).size;
 
-  const history = [...records].sort((a, b) => b.playedAt - a.playedAt).slice(0, 20);
+  const history = useMemo(() => [...records].sort((a, b) => b.playedAt - a.playedAt).slice(0, 20), [records]);
 
   const handleImport = async (file: File | undefined) => {
     if (!file) return;

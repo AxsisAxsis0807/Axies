@@ -141,6 +141,7 @@ export function AppShell() {
 
       <main
         id="main-content"
+        tabIndex={-1}
         className="mx-auto w-full max-w-content px-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))] pt-4 md:px-6 md:pb-10 md:pt-8 lg:px-8"
       >
         <Outlet />
