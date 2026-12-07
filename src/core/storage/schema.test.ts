@@ -330,3 +330,18 @@ describe('explicit blocked journal recovery', () => {
     expect(localStorage.getItem(IMPORT_JOURNAL_KEY)).toBe('{broken');
   });
 });
+
+describe('bounded hostile input parsing', () => {
+  it('rejects UTF-8 input beyond the import byte ceiling without altering primary', () => {
+    const primary = JSON.stringify(createInitialState(100));
+    localStorage.setItem(STORAGE_KEY, primary);
+    expect(parseImport('あ'.repeat(3 * 1024 * 1024))).toBeNull();
+    expect(localStorage.getItem(STORAGE_KEY)).toBe(primary);
+  });
+  it('rejects excessive nesting without dropping the unknown fields silently', () => {
+    const valid = JSON.stringify(createInitialState(100));
+    const nested = valid.slice(0, -1) + ',"extra":' + '['.repeat(1000) + '0' + ']'.repeat(1000) + '}';
+    expect(parseImport(nested)).toBeNull();
+    expect(parseImport(valid)).toEqual(createInitialState(100));
+  });
+});

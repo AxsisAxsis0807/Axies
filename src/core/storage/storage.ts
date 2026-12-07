@@ -324,9 +324,10 @@ export function parseImport(text: string): AppState | null {
     if (new Set(shape.records.map((item) => (item as { id: string }).id)).size !== shape.records.length) return null;
     const clean = sanitizeState(candidate);
     // Compare JSON values independent of object key order; do not silently drop or rewrite imported data.
-    const canonical = (value: unknown): string => {
-      if (Array.isArray(value)) return '[' + value.map(canonical).join(',') + ']';
-      if (value !== null && typeof value === 'object') return '{' + Object.entries(value).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0).map(([key, item]) => JSON.stringify(key) + ':' + canonical(item)).join(',') + '}';
+    const canonical = (value: unknown, depth = 0): string => {
+      if (depth > 12) throw new Error('Import nesting limit');
+      if (Array.isArray(value)) return '[' + value.map(item => canonical(item, depth + 1)).join(',') + ']';
+      if (value !== null && typeof value === 'object') return '{' + Object.entries(value).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0).map(([key, item]) => JSON.stringify(key) + ':' + canonical(item, depth + 1)).join(',') + '}';
       return JSON.stringify(value) ?? 'null';
     };
     // Record ordering is normalized, but every record and all other fields must survive intact.
