@@ -74,7 +74,8 @@ export default function LeaderboardsPage() {
       if (!isComparableRecord(game, record)) continue;
       const key = bucketKey(recordBucket(record));
       const existing = buckets.get(key);
-      if (!existing || isBetter(record.score, existing.score, game.score.direction === 'lower')) {
+      if (!existing || isBetter(record.score, existing.score, game.score.direction === 'lower') ||
+          (record.score === existing.score && record.playedAt < existing.playedAt)) {
         buckets.set(key, record);
       }
     }

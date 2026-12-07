@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   bestInBucket,
+  scoreRank,
   isComparableRecord,
   currentBucketBests,
   latestConditionBest,
@@ -246,5 +247,21 @@ describe('current catalog integrity', () => {
   it('does not include future timestamps in a time-window filter', () => {
     const now = 1000;
     expect(filterRecords([record({ playedAt: now }), record({ playedAt: now + 1 })], { gameId: 'reaction', period: 'daily', now })).toHaveLength(1);
+  });
+});
+
+describe('record-aware memory ranking', () => {
+  it('ranks exact current conditions but leaves historic records unchanged', () => {
+    const game = GAME_CATALOG.find(item => item.id === 'memory')!;
+    const short = catalogRecord(game.id, { score: 24, settings: { rounds: '6', grid: '4' } });
+    const long = catalogRecord(game.id, { score: 50, settings: { rounds: '10', grid: '5' } });
+    const historical = { ...short, rulesVersion: '1.3.0' };
+    const before = JSON.stringify(historical);
+    expect(scoreRank(game, short)).toBe('GRANDMASTER');
+    expect(scoreRank(game, long)).toBe('GRANDMASTER');
+    expect(scoreRank(game, { ...long, score: 24 })).toBe('SILVER');
+    expect(scoreRank(game, { ...short, score: 25 })).toBe('UNRANKED');
+    expect(scoreRank(game, historical)).toBe('UNRANKED');
+    expect(JSON.stringify(historical)).toBe(before);
   });
 });

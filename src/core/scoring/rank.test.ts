@@ -115,3 +115,7 @@ describe('all catalog rank boundaries', () => {
     expect(rankProgress({ direction: 'lower', thresholds: lower }, NaN)).toEqual({ current: 'UNRANKED', next: null, ratio: 0, remaining: null });
   });
 });
+
+it('reports no progress for an unavailable ranking rule', () => {
+  expect(rankProgress({ direction: 'higher', thresholds: [] }, 24)).toEqual({ current: 'UNRANKED', next: null, ratio: 0, remaining: null });
+});

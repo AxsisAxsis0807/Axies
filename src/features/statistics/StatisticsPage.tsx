@@ -48,7 +48,9 @@ export default function StatisticsPage() {
     const groups = new Map<string, ScoreRecord[]>();
     for (const record of gameRecords) {
       const key = bucketKey(recordBucket(record));
-      groups.set(key, [...(groups.get(key) ?? []), record]);
+      const group = groups.get(key);
+      if (group) group.push(record);
+      else groups.set(key, [record]);
     }
     return [...groups.entries()].sort(([, a], [, b]) => (a[a.length - 1]?.playedAt ?? 0) - (b[b.length - 1]?.playedAt ?? 0));
   }, [gameRecords]);
@@ -57,7 +59,9 @@ export default function StatisticsPage() {
   const byInput = useMemo(() => {
     const map = new Map<string, ScoreRecord[]>();
     for (const record of selectedRecords) {
-      map.set(record.inputMethod, [...(map.get(record.inputMethod) ?? []), record]);
+      const group = map.get(record.inputMethod);
+      if (group) group.push(record);
+      else map.set(record.inputMethod, [record]);
     }
     return [...map.entries()].map(([method, list]) => ({
       method,

@@ -8,7 +8,7 @@ async function begin(page: Page, slug: string) {
   return surface;
 }
 
-async function result(page: Page, gameId: string, expected: Record<string, unknown>) {
+async function result(page: Page, gameId: string, expected: Record<string, unknown>, expectedRank?: string) {
   await expect(page.getByText('Run complete', { exact: true })).toBeVisible({ timeout: 30000 });
   await expect.poll(async () => page.evaluate(() => JSON.parse(localStorage.getItem('axies.state.v1') ?? '{}').records ?? [])).toHaveLength(1);
   const records = await page.evaluate(() => JSON.parse(localStorage.getItem('axies.state.v1') ?? '{}').records);
@@ -17,6 +17,7 @@ async function result(page: Page, gameId: string, expected: Record<string, unkno
   expect(records[0].score).toBeGreaterThanOrEqual(0);
   if (records[0].unit === 'cpm') expect(records[0].score).toBeLessThanOrEqual(500);
   if (gameId === 'search' && records[0].invalidTrials === 1) expect(records[0].score).toBeLessThanOrEqual(175.4);
+  if (expectedRank) await expect(page.getByText(expectedRank, { exact: true })).toBeVisible();
   const score = records[0].score;
   await page.reload();
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('axies.state.v1') ?? '{}').records);
@@ -149,8 +150,12 @@ test('Visual Memory completes six rounds from observed flashes without duplicate
     total += seen.length;
     for (const index of seen) await buttons.nth(index).click();
   }
-  await result(page, 'memory', { validTrials: total, invalidTrials: 0, score: total, inputMethod: 'mouse', rulesVersion: '1.4.0' });
-  await expect(page.getByText('Grandmaster', { exact: true })).toBeVisible();
+  expect(total).toBe(24);
+  await result(page, 'memory', { validTrials: total, invalidTrials: 0, score: total, inputMethod: 'mouse', rulesVersion: '1.4.0' }, 'Grandmaster');
+  for (const path of ['/profile', '/statistics', '/leaderboards?game=visual-memory', '/games/visual-memory']) {
+    await page.goto(path);
+    await expect(page.getByText('Grandmaster', { exact: true })).toBeVisible();
+  }
 });
 
 test('Beat Accuracy completes a no-input run with all beats missed', async ({ page }) => {

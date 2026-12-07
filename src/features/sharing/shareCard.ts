@@ -147,8 +147,11 @@ export async function generateResultCard(
   const ctx = canvas.getContext('2d');
   if (!ctx) return null;
   drawCard(ctx, data, ratio);
-  return new Promise((resolve) => {
-    canvas.toBlob((blob) => resolve(blob), 'image/png');
+  return new Promise<Blob | null>((resolve, reject) => {
+    const release = () => { canvas.width = 0; canvas.height = 0; };
+    try {
+      canvas.toBlob((blob) => { release(); resolve(blob); }, 'image/png');
+    } catch (error) { release(); reject(error); }
   });
 }
 
@@ -157,8 +160,11 @@ export function downloadBlob(blob: Blob, filename: string): void {
   const anchor = document.createElement('a');
   anchor.href = url;
   anchor.download = filename;
-  document.body.appendChild(anchor);
-  anchor.click();
-  anchor.remove();
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  try {
+    document.body.appendChild(anchor);
+    anchor.click();
+  } finally {
+    anchor.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
 }

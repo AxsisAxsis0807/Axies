@@ -33,3 +33,30 @@ describe('run completion gate', () => {
     } finally { vi.useRealTimers(); }
   });
 });
+
+describe('session lifecycle resource cleanup', () => {
+  it('clears countdown timers on repeated reset, invalidation and unmount', () => {
+    vi.useFakeTimers();
+    try {
+      const { result, unmount } = renderHook(() => useGameSession());
+      const baseline = vi.getTimerCount();
+      for (let index = 0; index < 100; index++) {
+        act(() => result.current.start());
+        act(() => vi.advanceTimersByTime(700));
+        act(() => result.current.reset());
+        expect(result.current.phase).toBe('ready');
+        expect(vi.getTimerCount()).toBe(baseline);
+      }
+      act(() => result.current.start());
+      act(() => window.dispatchEvent(new Event('blur')));
+      expect(result.current.phase).toBe('invalid');
+      expect(vi.getTimerCount()).toBe(baseline);
+      act(() => result.current.reset());
+      act(() => result.current.start());
+      unmount();
+      expect(vi.getTimerCount()).toBe(baseline);
+      act(() => vi.runOnlyPendingTimers());
+      expect(vi.getTimerCount()).toBe(baseline);
+    } finally { vi.useRealTimers(); }
+  });
+});

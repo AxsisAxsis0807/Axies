@@ -50,7 +50,7 @@ export function rankProgress(rule: RankRule, score: number): RankProgress {
     (a, b) => RANK_INDEX[a.rank] - RANK_INDEX[b.rank],
   );
   const next = ascending.find((threshold) => RANK_INDEX[threshold.rank] > RANK_INDEX[current]);
-  if (!next) return { current, next: null, ratio: 1, remaining: null };
+  if (!next) return { current, next: null, ratio: current === 'UNRANKED' ? 0 : 1, remaining: null };
 
   const currentThreshold = ascending.find((threshold) => threshold.rank === current);
   const lower = currentThreshold?.min ?? (rule.direction === 'higher' ? 0 : next.min * 1.5);
