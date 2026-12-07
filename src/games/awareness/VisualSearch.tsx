@@ -3,7 +3,7 @@ import type { GameRuntimeProps } from '@/games/registry';
 import { settingNumber } from '@/games/registry';
 import { inputMethodFromPointer, InputTracker } from '@/core/input/device';
 import { monotonicNow } from '@/core/timing/clock';
-import { throughput } from '@/core/scoring/stats';
+import { cpmScoringTime, throughput } from '@/core/scoring/stats';
 import type { InputMethod } from '@/core/types';
 import { pick, randomInt } from '@/games/shared/gameUtils';
 import { ShapeGlyph, type ShapeKind } from '@/games/shared/ShapeGlyph';
@@ -35,7 +35,7 @@ export default function VisualSearch({ settings, finish, setHud, sound, t }: Gam
   const [puzzle, setPuzzle] = useState<SearchPuzzle>(() => makePuzzle(cellCount));
   const [wrongIndex, setWrongIndex] = useState<number | null>(null);
   const shownAt = useRef(monotonicNow());
-  const stats = useRef({ correct: 0, wrong: 0, sumRt: 0 });
+  const stats = useRef({ correct: 0, wrong: 0, scoreTime: 0, sumRt: 0 });
   const waiting = useRef(false);
   const finished = useRef(false);
   const inputs = useRef(new InputTracker());
@@ -76,7 +76,7 @@ export default function VisualSearch({ settings, finish, setHud, sound, t }: Gam
     const { correct, wrong, sumRt } = stats.current;
     const answered = correct + wrong;
     finish({
-      score: throughput(correct, sumRt),
+      score: throughput(correct, stats.current.scoreTime),
       unit: 'cpm',
       lowerIsBetter: false,
       validTrials: correct,
@@ -105,8 +105,10 @@ export default function VisualSearch({ settings, finish, setHud, sound, t }: Gam
     if (waiting.current || finished.current) return;
     waiting.current = true;
     inputs.current.add(method);
-    stats.current.sumRt += monotonicNow() - shownAt.current;
+    const rt = monotonicNow() - shownAt.current;
+    stats.current.sumRt += rt;
     const correct = index === puzzle.oddIndex;
+    stats.current.scoreTime += cpmScoringTime(rt, correct);
     if (correct) {
       stats.current.correct += 1;
       sound.hit();

@@ -3,7 +3,7 @@ import type { GameRuntimeProps } from '@/games/registry';
 import { settingNumber } from '@/games/registry';
 import { inputMethodFromPointer, InputTracker } from '@/core/input/device';
 import { monotonicNow } from '@/core/timing/clock';
-import { throughput } from '@/core/scoring/stats';
+import { cpmScoringTime, throughput } from '@/core/scoring/stats';
 import type { InputMethod } from '@/core/types';
 import { pick, randomInt, shuffle } from '@/games/shared/gameUtils';
 import { SHAPE_COLORS, ShapeGlyph, type ShapeKind } from '@/games/shared/ShapeGlyph';
@@ -93,7 +93,7 @@ export default function ShapeMatching({ settings, finish, setHud, sound, t }: Ga
   const [puzzle, setPuzzle] = useState<MatchPuzzle>(() => makePuzzle());
   const [feedback, setFeedback] = useState<'hit' | 'miss' | null>(null);
   const shownAt = useRef(monotonicNow());
-  const stats = useRef({ correct: 0, wrong: 0, sumRt: 0 });
+  const stats = useRef({ correct: 0, wrong: 0, scoreTime: 0, sumRt: 0 });
   const waiting = useRef(false);
   const finished = useRef(false);
   const inputs = useRef(new InputTracker());
@@ -134,7 +134,7 @@ export default function ShapeMatching({ settings, finish, setHud, sound, t }: Ga
     const { correct, wrong, sumRt } = stats.current;
     const answered = correct + wrong;
     finish({
-      score: throughput(correct, sumRt),
+      score: throughput(correct, stats.current.scoreTime),
       unit: 'cpm',
       lowerIsBetter: false,
       validTrials: correct,
@@ -163,7 +163,9 @@ export default function ShapeMatching({ settings, finish, setHud, sound, t }: Ga
     if (waiting.current || finished.current) return;
     waiting.current = true;
     inputs.current.add(method);
-    stats.current.sumRt += monotonicNow() - shownAt.current;
+    const rt = monotonicNow() - shownAt.current;
+    stats.current.sumRt += rt;
+    stats.current.scoreTime += cpmScoringTime(rt, option.correct);
     if (option.correct) {
       stats.current.correct += 1;
       sound.hit();

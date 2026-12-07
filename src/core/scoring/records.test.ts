@@ -159,3 +159,14 @@ describe('rhythm rule revisions', () => {
     expect(bestInBucket([old], recordBucket(next), next.lowerIsBetter)).toBeUndefined();
   });
 });
+
+describe('CPM revisions', () => {
+  it.each([['choice', '1.2.0'], ['route', '1.2.0'], ['shape', '1.2.0'], ['command', '1.3.0'], ['search', '1.3.0']])('isolates %s historic scoring', (gameId, version) => {
+    const game = GAME_CATALOG.find(item => item.id === gameId)!;
+    expect(game.rulesVersion).toBe(version);
+    const old = record({ gameId, unit: 'cpm', lowerIsBetter: false, rulesVersion: '1.1.0', score: 900 });
+    const next = { ...old, id: 'charged-time', rulesVersion: version, score: 60 };
+    expect(currentBucketBests(game, [old, next])).toEqual([next]);
+    expect(bestInBucket([old], recordBucket(next), false)).toBeUndefined();
+  });
+});

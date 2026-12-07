@@ -5,11 +5,11 @@ Every game produces one primary score with an explicit unit and direction. Score
 ## 1. Common rules
 
 - Timing uses `performance.now()` via `monotonicNow()`; wall-clock time is never used for measurement.
-- A score is computed only from **valid** trials/responses. Early taps, wrong answers, timeouts and (> bound) slow responses increment `invalidTrials` and do not contribute.
+- Only valid answers contribute positive credit. Incorrect or missed responses increment `invalidTrials` and may reduce the score or increase charged scoring time according to the individual game's rules.
 - `validTrials` records how many measurements contributed; `invalidTrials` records rejected attempts.
 - Scores are rounded for display only after the run; the stored record keeps the computed value (rounded by the game where meaningful).
 - A run that is aborted, loses focus or becomes hidden is invalidated and **not** stored.
-- Lower-is-better games store the raw mean; equality is not treated as a new personal best.
+- Lower-is-better games store the game's defined score (including any specified penalties); equality is not treated as a new personal best.
 
 ## 2. Units
 
@@ -24,10 +24,10 @@ Every game produces one primary score with an explicit unit and direction. Score
 Throughput games use:
 
 ```
-cpm = correct / (sum of valid response times in ms / 60 000)
+cpm = correct * 60 000 / sum of charged response times in ms
 ```
 
-Only correct responses contribute to `sumRt` in throughput games; misses/timeouts add to invalid counts. This keeps the rate honest: guessing fast cannot inflate it.
+Every completed trial contributes charged response time: max(actual response time, 120 ms) for a correct trial, and max(actual response time, 2000 ms) for an incorrect trial or timeout. Waiting and feedback are excluded. Choice Reaction times out at 2000 ms, even if the timer callback is delayed; its timeout is charged as 2000 ms. Raw response-time metrics are kept separately. Zero correct answers score zero, and the result is rounded to one decimal. This reduces rapid-guess incentives and bounds CPM at 500; it is not proof against all guessing or automation.
 
 ## 3. Per-game definitions
 
@@ -65,7 +65,7 @@ A fixed 5/10/20 second window. Score is valid taps ÷ elapsed seconds.
 ### Choice Reaction — General — `cpm`, higher
 Twelve or twenty trials. An arrow appears after 500–1300 ms; the player chooses the matching direction within 2 s.
 
-- Correct responses contribute their reaction time; wrong responses and timeouts are invalid.
+- Correct responses, wrong responses and timeouts contribute charged time under the common CPM rule. Only correct responses count in the numerator.
 - Score is throughput (correct per measured minute).
 - Metrics: correct, misses, timeouts, accuracy %, mean correct reaction time.
 
@@ -96,13 +96,13 @@ Eight or twelve small route/arithmetic puzzles. Each correct answer records its 
 ### Visual Search — Awareness — `cpm`, higher
 Ten or fifteen grids (4×4/5×5/6×6) with one odd cell. The player finds the odd cell.
 
-- Correct finds contribute response time; wrong taps count invalid.
+- Both correct and wrong selections contribute charged time; wrong selections count invalid.
 - Score is correct finds per measured minute.
 
 ### Shape Matching — Puzzle — `cpm`, higher
 Eight or twelve rounds: match the shown shape to its identical pair among options.
 
-- Correct matches contribute response time; wrong selections are invalid.
+- Both correct and wrong selections contribute charged time; wrong selections count invalid.
 - Score is correct matches per measured minute.
 
 ## 4. Metrics (not the score)
@@ -133,7 +133,7 @@ Metrics exist to explain a run, never to replace the primary score: averages, be
 
 - Focus loss or a hidden tab invalidates the run; there is no pause-and-resume.
 - Early/impossible responses are rejected and counted.
-- Throughput uses response time, not just totals, so spamming cannot inflate cpm.
+- CPM uses charged response time and penalizes wrong answers; rapid guessing may still occasionally succeed. Client-only scoring cannot verify genuine human input.
 - The app is client-only: a determined user can still tamper with local storage. Records are validated on import, but **local scores are not authoritative** and must never be presented as verified competitive results. A future online ranking requires server-side run verification (see `RANKING_SPEC.md`).
 
 ## 8. Versioning
@@ -156,3 +156,6 @@ Each round accepts exactly as many distinct selections as the flashed pattern co
 
 ## Rhythm scoring rules 1.2.0 (draft calibration)
 Beat Accuracy retains its ±180 ms judgement window and first-attempt-per-beat logic. Its main score is round((sum absolute hit errors + 180 × (missed beats + extra presses)) / total beats), capped at 1000 ms; zero hits score 1000 ms. Extra presses are duplicate inputs in an already consumed beat's interval; inputs outside the chart's beat intervals remain ignored. An out-of-window first attempt consumes that beat and is counted as one missed beat, not twice. Raw mean error, best and deviation describe hits only and are omitted for zero hits. Invalid trials include misses and extra presses. Four-Key score is round to one decimal of 100 × hits / (total notes + stray presses); no hits score zero. Unhit notes count as misses even if no final render frame updated their elements. Chords select distinct lanes without a retry loop. Prior records remain unchanged and separated by rulesVersion. Existing rank thresholds remain provisional and are not empirically calibrated. These penalty formulas are draft design decisions pending owner/final review.
+
+## CPM rule revision (draft calibration)
+Choice Reaction, Route Planning and Shape Matching use rules 1.2.0; Command Input and Visual Search use rules 1.3.0. All five use the shared charged-time formula above. The 120 ms and 2000 ms floors are provisional scoring design decisions, not physiological claims or a new input rejection threshold. Raw timing metrics are unchanged except Choice Reaction now enforces its stated monotonic deadline. Existing scores and versions are retained and isolated; thresholds still need empirical calibration.

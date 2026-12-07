@@ -15,6 +15,8 @@ async function result(page: Page, gameId: string, expected: Record<string, unkno
   expect(records[0]).toMatchObject({ gameId, ...expected });
   expect(Number.isFinite(records[0].score)).toBe(true);
   expect(records[0].score).toBeGreaterThanOrEqual(0);
+  if (records[0].unit === 'cpm') expect(records[0].score).toBeLessThanOrEqual(500);
+  if (gameId === 'search' && records[0].invalidTrials === 1) expect(records[0].score).toBeLessThanOrEqual(175.4);
   const score = records[0].score;
   await page.reload();
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('axies.state.v1') ?? '{}').records);
@@ -47,7 +49,7 @@ test('Choice Reaction completes all twelve visible arrow prompts', async ({ page
     await surface.getByRole('button', { name: direction!, exact: true }).click();
     if (i < 11) await expect(cue).toHaveAttribute('aria-label', 'Wait for the arrow…');
   }
-  await result(page, 'choice', { validTrials: 12, invalidTrials: 0, inputMethod: 'mouse' });
+  await result(page, 'choice', { validTrials: 12, invalidTrials: 0, inputMethod: 'mouse', rulesVersion: '1.2.0' });
 });
 
 test('Start Reaction completes five valid launches', async ({ page }) => {
@@ -72,7 +74,7 @@ test('Route Planning completes eight visible arithmetic puzzles', async ({ page 
     expect(totals).toHaveLength(3);
     await buttons.nth(totals.indexOf(Math.min(...totals))).click();
   }
-  await result(page, 'route', { validTrials: 8, invalidTrials: 0, inputMethod: 'mouse' });
+  await result(page, 'route', { validTrials: 8, invalidTrials: 0, inputMethod: 'mouse', rulesVersion: '1.2.0' });
 });
 
 test('Shape Matching completes eight visually identical choices', async ({ page }) => {
@@ -87,7 +89,7 @@ test('Shape Matching completes eight visually identical choices', async ({ page 
     expect(index).toBeGreaterThanOrEqual(0);
     await buttons.nth(index).click();
   }
-  await result(page, 'shape', { validTrials: 8, invalidTrials: 0, inputMethod: 'mouse' });
+  await result(page, 'shape', { validTrials: 8, invalidTrials: 0, inputMethod: 'mouse', rulesVersion: '1.2.0' });
 });
 
 test('Visual Search wrong selection advances exactly one round; remaining correct choices complete', async ({ page }) => {
@@ -104,7 +106,7 @@ test('Visual Search wrong selection advances exactly one round; remaining correc
     expect(odd).toBeGreaterThanOrEqual(0);
     await buttons.nth(round === 1 ? (odd + 1) % kinds.length : odd).click();
   }
-  await result(page, 'search', { validTrials: 9, invalidTrials: 1, inputMethod: 'mouse', rulesVersion: '1.2.0' });
+  await result(page, 'search', { validTrials: 9, invalidTrials: 1, inputMethod: 'mouse', rulesVersion: '1.3.0' });
 });
 
 test('Command Input completes eight sequences using visible arrows', async ({ page }) => {
@@ -116,7 +118,7 @@ test('Command Input completes eight sequences using visible arrows', async ({ pa
     expect(directions).toHaveLength(4);
     for (const direction of directions) await page.keyboard.press('Arrow' + direction);
   }
-  await result(page, 'command', { validTrials: 8, invalidTrials: 0, inputMethod: 'keyboard', rulesVersion: '1.2.0' });
+  await result(page, 'command', { validTrials: 8, invalidTrials: 0, inputMethod: 'keyboard', rulesVersion: '1.3.0' });
 });
 
 test('Visual Memory completes six rounds from observed flashes without duplicate counting', async ({ page }) => {

@@ -147,6 +147,7 @@ export const GAME_CATALOG: GameDefinition[] = [
   {
     ...base,
     id: 'choice',
+    rulesVersion: '1.2.0',
     slug: 'choice-reaction',
     nameKey: 'game.choice.name',
     taglineKey: 'game.choice.tagline',
@@ -188,7 +189,7 @@ export const GAME_CATALOG: GameDefinition[] = [
   {
     ...base,
     id: 'command',
-    rulesVersion: '1.2.0',
+    rulesVersion: '1.3.0',
     slug: 'command-input',
     nameKey: 'game.command.name',
     taglineKey: 'game.command.tagline',
@@ -228,6 +229,7 @@ export const GAME_CATALOG: GameDefinition[] = [
   {
     ...base,
     id: 'route',
+    rulesVersion: '1.2.0',
     slug: 'route-planning',
     nameKey: 'game.route.name',
     taglineKey: 'game.route.tagline',
@@ -246,7 +248,7 @@ export const GAME_CATALOG: GameDefinition[] = [
   {
     ...base,
     id: 'search',
-    rulesVersion: '1.2.0',
+    rulesVersion: '1.3.0',
     slug: 'visual-search',
     nameKey: 'game.search.name',
     taglineKey: 'game.search.tagline',
@@ -268,6 +270,7 @@ export const GAME_CATALOG: GameDefinition[] = [
   {
     ...base,
     id: 'shape',
+    rulesVersion: '1.2.0',
     slug: 'shape-matching',
     nameKey: 'game.shape.name',
     taglineKey: 'game.shape.tagline',

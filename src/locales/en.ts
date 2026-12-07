@@ -609,7 +609,7 @@ export const en = {
   'game.choice.description':
     'Choose the direction that matches the arrow. Combines correct answers with response speed.',
   'game.choice.rules':
-    'An arrow appears after a short random delay. Select the matching direction with the buttons or arrow keys. A slow answer times out and counts as incorrect. Your score is correct answers per minute of measured response time; higher is better and wrong answers reduce the score.',
+    'An arrow appears after a short random delay. Select the matching direction with the buttons or arrow keys. A slow answer times out and counts as incorrect. Your score is correct answers per minute of measured response time; higher is better and wrong answers reduce the score. For CPM scoring, each correct answer contributes at least 120 ms and each incorrect answer or timeout at least 2000 ms to the scoring time; longer measured times count in full. Feedback and waiting intervals are excluded.',
 
   'game.fourkey.name': '4-Key Accuracy',
   'game.fourkey.tagline': 'Lane input accuracy',
@@ -622,7 +622,7 @@ export const en = {
   'game.command.description':
     'Enter arrow sequences cleanly. Measures command accuracy and execution speed.',
   'game.command.rules':
-    'A direction sequence appears. Enter it in order using the arrow keys or the on-screen pad. One wrong direction fails the command and moves on. Your score is completed commands per minute of measured response time; higher is better.',
+    'A direction sequence appears. Enter it in order using the arrow keys or the on-screen pad. One wrong direction fails the command and moves on. Your score is completed commands per minute of measured response time; higher is better. For CPM scoring, each correct answer contributes at least 120 ms and each incorrect answer or timeout at least 2000 ms to the scoring time; longer measured times count in full. Feedback and waiting intervals are excluded.',
 
   'game.start.name': 'Start Reaction',
   'game.start.tagline': 'Race start response',
@@ -636,21 +636,21 @@ export const en = {
   'game.route.description':
     'Compare three labelled routes and choose the one with the smallest total distance.',
   'game.route.rules':
-    'Three routes are drawn with a distance on every segment. Add them up and choose the shortest total. The next puzzle appears immediately. Your score is correct answers per minute of measured response time; higher is better.',
+    'Three routes are drawn with a distance on every segment. Add them up and choose the shortest total. The next puzzle appears immediately. Your score is correct answers per minute of measured response time; higher is better. For CPM scoring, each correct answer contributes at least 120 ms and each incorrect answer or timeout at least 2000 ms to the scoring time; longer measured times count in full. Feedback and waiting intervals are excluded.',
 
   'game.search.name': 'Visual Search',
   'game.search.tagline': 'Finding the odd shape',
   'game.search.description':
     'Find the one shape that differs from the rest. Measures search speed and accuracy.',
   'game.search.rules':
-    'A grid of identical shapes contains exactly one different shape. Select it as quickly as you can. A wrong selection is counted and the round continues with a new grid. Your score is correct finds per minute of measured response time; higher is better.',
+    'A grid of identical shapes contains exactly one different shape. Select it as quickly as you can. A wrong selection is counted and the round continues with a new grid. Your score is correct finds per minute of measured response time; higher is better. For CPM scoring, each correct answer contributes at least 120 ms and each incorrect answer or timeout at least 2000 ms to the scoring time; longer measured times count in full. Feedback and waiting intervals are excluded.',
 
   'game.shape.name': 'Shape Matching',
   'game.shape.tagline': 'Exact visual comparison',
   'game.shape.description':
     'Pick the option that exactly matches the target composition of shapes.',
   'game.shape.rules':
-    'A target composition of two or three shapes is shown. Choose the identical option from four candidates. Options differ by shape, rotation or colour. Your score is correct matches per minute of measured response time; higher is better.',
+    'A target composition of two or three shapes is shown. Choose the identical option from four candidates. Options differ by shape, rotation or colour. Your score is correct matches per minute of measured response time; higher is better. For CPM scoring, each correct answer contributes at least 120 ms and each incorrect answer or timeout at least 2000 ms to the scoring time; longer measured times count in full. Feedback and waiting intervals are excluded.',
 
   'game.reaction.wait': 'Wait for green — do not tap early.',
   'game.reaction.go': 'Tap now.',

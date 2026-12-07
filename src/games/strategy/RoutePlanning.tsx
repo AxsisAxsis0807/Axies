@@ -3,7 +3,7 @@ import type { GameRuntimeProps } from '@/games/registry';
 import { settingNumber } from '@/games/registry';
 import { inputMethodFromPointer, InputTracker } from '@/core/input/device';
 import { monotonicNow } from '@/core/timing/clock';
-import { throughput } from '@/core/scoring/stats';
+import { cpmScoringTime, throughput } from '@/core/scoring/stats';
 import type { InputMethod } from '@/core/types';
 import { randomInt } from '@/games/shared/gameUtils';
 import { cn } from '@/utils/cn';
@@ -42,7 +42,7 @@ export default function RoutePlanning({ settings, finish, setHud, sound, t }: Ga
   const [puzzle, setPuzzle] = useState<Puzzle>(() => makePuzzle());
   const [feedback, setFeedback] = useState<'hit' | 'miss' | null>(null);
   const shownAt = useRef(monotonicNow());
-  const stats = useRef({ correct: 0, wrong: 0, sumRt: 0 });
+  const stats = useRef({ correct: 0, wrong: 0, scoreTime: 0, sumRt: 0 });
   const waiting = useRef(false);
   const finished = useRef(false);
   const inputs = useRef(new InputTracker());
@@ -83,7 +83,7 @@ export default function RoutePlanning({ settings, finish, setHud, sound, t }: Ga
     const { correct, wrong, sumRt } = stats.current;
     const answered = correct + wrong;
     finish({
-      score: throughput(correct, sumRt),
+      score: throughput(correct, stats.current.scoreTime),
       unit: 'cpm',
       lowerIsBetter: false,
       validTrials: correct,
@@ -115,6 +115,7 @@ export default function RoutePlanning({ settings, finish, setHud, sound, t }: Ga
     const rt = monotonicNow() - shownAt.current;
     stats.current.sumRt += rt;
     const correct = route.id === puzzle.answerId;
+    stats.current.scoreTime += cpmScoringTime(rt, correct);
     if (correct) {
       stats.current.correct += 1;
       sound.hit();

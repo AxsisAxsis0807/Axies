@@ -4,7 +4,7 @@ import type { GameRuntimeProps } from '@/games/registry';
 import { settingNumber } from '@/games/registry';
 import { inputMethodFromPointer, InputTracker } from '@/core/input/device';
 import { monotonicNow } from '@/core/timing/clock';
-import { throughput } from '@/core/scoring/stats';
+import { cpmScoringTime, throughput } from '@/core/scoring/stats';
 import type { InputMethod } from '@/core/types';
 import { directionKey } from '@/core/i18n/labels';
 import { pick, randomInt, useGlobalKeydown } from '@/games/shared/gameUtils';
@@ -39,7 +39,7 @@ export default function ChoiceReaction({ settings, finish, setHud, sound, t }: G
   const [feedback, setFeedback] = useState<'hit' | 'miss' | null>(null);
   const [answered, setAnswered] = useState(0);
   const shownAt = useRef(0);
-  const stats = useRef({ correct: 0, wrong: 0, timeouts: 0, sumRt: 0, rtSumCorrect: 0 });
+  const stats = useRef({ correct: 0, wrong: 0, timeouts: 0, scoreTime: 0, rtSumCorrect: 0 });
   const finished = useRef(false);
   const inputs = useRef(new InputTracker());
   const answerRef = useRef<(direction: Direction | null, method?: InputMethod) => void>(() => undefined);
@@ -48,11 +48,11 @@ export default function ChoiceReaction({ settings, finish, setHud, sound, t }: G
   const complete = useCallback(() => {
     if (finished.current) return;
     finished.current = true;
-    const { correct, wrong, timeouts, sumRt, rtSumCorrect } = stats.current;
+    const { correct, wrong, timeouts, rtSumCorrect } = stats.current;
     const answeredCount = correct + wrong + timeouts;
     const meanCorrect = correct > 0 ? rtSumCorrect / correct : 0;
     finish({
-      score: throughput(correct, sumRt),
+      score: throughput(correct, stats.current.scoreTime),
       unit: 'cpm',
       lowerIsBetter: false,
       validTrials: correct,
@@ -80,10 +80,13 @@ export default function ChoiceReaction({ settings, finish, setHud, sound, t }: G
       if (!target) return;
       currentRef.current = null;
       if (method) inputs.current.add(method);
-      const reaction = direction === null ? TIMEOUT_MS : monotonicNow() - shownAt.current;
-      const correct = direction !== null && direction === target;
-      stats.current.sumRt += reaction;
-      if (direction === null) {
+      const elapsed = Math.max(0, monotonicNow() - shownAt.current);
+      // Use the monotonic deadline even if the browser delays the timeout callback.
+      const timedOut = direction === null || elapsed >= TIMEOUT_MS;
+      const reaction = timedOut ? TIMEOUT_MS : elapsed;
+      const correct = !timedOut && direction === target;
+      stats.current.scoreTime += cpmScoringTime(reaction, correct);
+      if (timedOut) {
         stats.current.timeouts += 1;
       } else if (correct) {
         stats.current.correct += 1;

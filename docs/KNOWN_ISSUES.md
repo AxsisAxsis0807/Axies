@@ -16,7 +16,7 @@ Honest list for v0.3.0. Items marked **blocked** could not be verified in the cu
 7. **Device class is heuristic.** `detectDeviceClass` uses pointer/touch/screen signals; hybrid tablets and touch laptops may be classified as tablet. Device class is recorded but not a ranking bucket.
 8. **Trial count is not a ranking dimension.** Duration, input, difficulty and rules version are buckets; trial count is stored in settings but does not split the bucket. Two Reaction Time runs with 5 and 15 trials are currently the same bucket. Documented in `RANKING_SPEC.md`; change deliberately if needed.
 9. **No pause/resume.** Leaving the tab invalidates a run by design. Some users will find this strict; it protects comparability.
-10. **Throughput is response-time based.** Reading time counts against cpm in choice/command/search/shape tests. That is intentional but differs from tests that count total elapsed time.
+10. **Throughput is charged response-time based.** All five CPM games include reading/response time, with a 120 ms minimum for correct trials and 2000 ms minimum for incorrect trials; waiting and feedback are excluded. Floors and rank thresholds are provisional, and the system is not proof against all guessing or automation.
 11. **Reaction bounds.** Responses < 120 ms and > 3000 ms are invalid and repeat the trial. The upper bound is a plausibility guard, not a physiological claim.
 12. **Audio cues are synthesized.** Web Audio oscillators provide feedback; there are no audio files. Browsers may require a user gesture before audio starts; cues are optional and never block play.
 

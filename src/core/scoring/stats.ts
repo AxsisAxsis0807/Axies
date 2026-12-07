@@ -24,9 +24,18 @@ export function roundTo(value: number, decimals: number): number {
   return Math.round(value * factor) / factor;
 }
 
-/** Correct answers per minute of measured response time. */
+/** Draft CPM rules: keep measured response time separate from charged scoring time. */
+export const CPM_CORRECT_MIN_MS = 120;
+export const CPM_INCORRECT_MIN_MS = 2000;
+
+export function cpmScoringTime(responseTimeMs: number, correct: boolean): number {
+  const minimum = correct ? CPM_CORRECT_MIN_MS : CPM_INCORRECT_MIN_MS;
+  return Number.isFinite(responseTimeMs) ? Math.max(minimum, responseTimeMs) : minimum;
+}
+
+/** Correct answers per minute of charged response time. */
 export function throughput(correct: number, responseTimeMs: number): number {
-  if (correct <= 0 || responseTimeMs <= 0) return 0;
+  if (!Number.isFinite(correct) || !Number.isFinite(responseTimeMs) || correct <= 0 || responseTimeMs <= 0) return 0;
   return roundTo(correct / (responseTimeMs / 60_000), 1);
 }
 
