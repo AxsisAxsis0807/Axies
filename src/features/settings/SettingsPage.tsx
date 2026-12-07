@@ -148,9 +148,14 @@ export default function SettingsPage() {
 
   const handleImport = async (file: File | undefined) => {
     if (!file) return;
+    if (file.size > 8 * 1024 * 1024) {
+      push(t('profile.importError'));
+      if (fileInput.current) fileInput.current.value = '';
+      return;
+    }
     try {
       const text = await file.text();
-      push(importData(text) ? t('profile.importSuccess') : t('profile.importError'));
+      push(await importData(text) ? t('profile.importSuccess') : t('profile.importError'));
     } catch {
       push(t('profile.importError'));
     } finally {
@@ -415,8 +420,7 @@ export default function SettingsPage() {
           <div className="mt-3 flex flex-wrap gap-2">
             <Button
               onClick={() => {
-                exportData();
-                push(t('profile.exportSuccess'));
+                if (exportData()) push(t('profile.exportSuccess')); else push(t('toast.storageError'));
               }}
             >
               <Download size={14} aria-hidden="true" />
@@ -435,7 +439,7 @@ export default function SettingsPage() {
               onChange={(event) => void handleImport(event.target.files?.[0])}
             />
             {backupAvailable ? (
-              <Button onClick={() => restoreBackup() && push(t('toast.imported'))}>
+              <Button onClick={async () => { if (await restoreBackup()) push(t('toast.imported')); else push(t('profile.importError')); }}>
                 {t('common.restoreBackup')}
               </Button>
             ) : null}
@@ -478,8 +482,8 @@ export default function SettingsPage() {
             <Button onClick={() => setDeleteOpen(false)}>{t('common.cancel')}</Button>
             <Button
               variant="danger"
-              onClick={() => {
-                clearAll();
+              onClick={async () => {
+                if (!await clearAll()) { push(t('toast.storageError')); return; }
                 setDeleteOpen(false);
                 push(t('toast.deleted'));
               }}
