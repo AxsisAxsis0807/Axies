@@ -18,7 +18,7 @@ import { bucketKey, isBetter } from '@/core/types';
 import { detectDeviceClass } from '@/core/input/device';
 import { useGameSession } from '@/core/gameplay/useGameSession';
 import { rankForScore } from '@/core/scoring/rank';
-import { bestInBucket } from '@/core/scoring/records';
+import { bestInBucket, isComparableRecord } from '@/core/scoring/records';
 import { createId } from '@/core/storage/schema';
 import { playCue } from '@/core/audio/cues';
 import { Button } from '@/components/ui/Button';
@@ -71,7 +71,7 @@ export function GameRunner({ game, onExit }: { game: GameDefinition; onExit: () 
         durationSec: recordDuration(game, settings),
         rulesVersion: game.rulesVersion,
       };
-      const previousBest = bestInBucket(records, bucket, outcome.lowerIsBetter) ?? null;
+      const previousBest = bestInBucket(records.filter(record => isComparableRecord(game, record)), bucket, outcome.lowerIsBetter, game.score.unit) ?? null;
       const beatsPreviousBest = !previousBest || isBetter(outcome.score, previousBest.score, outcome.lowerIsBetter);
       const sessionMs = sessionStartedAt !== null
         ? Math.max(0, performance.now() - sessionStartedAt)

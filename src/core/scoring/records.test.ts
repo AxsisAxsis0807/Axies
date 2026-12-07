@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   bestInBucket,
+  isComparableRecord,
   currentBucketBests,
   latestConditionBest,
   recordBucket,
@@ -179,5 +180,28 @@ describe('puzzle generation revisions', () => {
     expect(game.rulesVersion).not.toBe(oldVersion);
     expect(currentBucketBests(game, [old, next])).toEqual([next]);
     expect(bestInBucket([old], recordBucket(next), false)).toBeUndefined();
+  });
+});
+
+describe('untrusted record comparison integrity', () => {
+  it('excludes incompatible units, direction and negative values without changing stored history', () => {
+    const game = GAME_CATALOG.find(item => item.id === 'reaction')!;
+    const valid = record({ rulesVersion: game.rulesVersion, score: 250 });
+    const wrongUnit = { ...valid, id: 'wrong-unit', unit: 'pts', score: 1 };
+    const wrongDirection = { ...valid, id: 'wrong-direction', lowerIsBetter: false, score: 2 };
+    const negative = { ...valid, id: 'negative', score: -10 };
+    const all = [valid, wrongUnit, wrongDirection, negative];
+    expect(all.filter(item => isComparableRecord(game, item))).toEqual([valid]);
+    expect(bestInBucket(all, recordBucket(valid), true, 'ms')).toEqual(valid);
+    expect(currentBucketBests(game, all)).toEqual([valid]);
+    expect(all).toHaveLength(4);
+  });
+  it('rejects impossible percentage and current CPM scores but preserves historical CPM values', () => {
+    const four = GAME_CATALOG.find(item => item.id === 'fourkey')!;
+    const choice = GAME_CATALOG.find(item => item.id === 'choice')!;
+    expect(isComparableRecord(four, record({ gameId: four.id, unit: '%', lowerIsBetter: false, score: 101 }))).toBe(false);
+    const cpm = record({ gameId: choice.id, unit: 'cpm', lowerIsBetter: false, score: 501, rulesVersion: choice.rulesVersion });
+    expect(isComparableRecord(choice, cpm)).toBe(false);
+    expect(isComparableRecord(choice, { ...cpm, rulesVersion: '1.1.0' })).toBe(true);
   });
 });

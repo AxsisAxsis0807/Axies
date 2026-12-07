@@ -7,7 +7,7 @@ import { DIFFICULTIES } from '@/core/types';
 import type { Difficulty, ScoreRecord } from '@/core/types';
 import { difficultyKey, inputKey, rankKey } from '@/core/i18n/labels';
 import { GAME_CATALOG, getGameBySlug } from '@/games/registry';
-import { filterRecords, scoreRank, recordBucket } from '@/core/scoring/records';
+import { filterRecords, scoreRank, recordBucket, isComparableRecord } from '@/core/scoring/records';
 import { formatScore } from '@/core/scoring/stats';
 import { isBetter, bucketKey } from '@/core/types';
 import { usePageMeta } from '@/hooks/usePageMeta';
@@ -71,6 +71,7 @@ export default function LeaderboardsPage() {
     });
     const buckets = new Map<string, ScoreRecord>();
     for (const record of filtered) {
+      if (!isComparableRecord(game, record)) continue;
       const key = bucketKey(recordBucket(record));
       const existing = buckets.get(key);
       if (!existing || isBetter(record.score, existing.score, game.score.direction === 'lower')) {

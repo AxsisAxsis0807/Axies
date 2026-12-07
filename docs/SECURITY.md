@@ -91,3 +91,6 @@ Local records can be edited by the user (browser devtools). Validation prevents 
 ## 10. Reporting
 
 There is no security contact configured yet. Before public launch, add a `security.txt` or a monitored address to `SECURITY.md` and the About page. Do not publish a personal email without consent.
+
+## Security triage hardening
+CI declares read-only contents permission, disables checkout credential persistence, and pins checkout/setup-node/upload-artifact to commits observed in CI #97. Full and production-only dependency audits are separate reports. These changes do not by themselves remediate a vulnerable dependency. Current ranking comparisons exclude incompatible units/directions, negative/non-finite scores, impossible percentages and current-rule CPM values above 500. Historical records remain stored and exportable; browser-local scores are not authenticated.

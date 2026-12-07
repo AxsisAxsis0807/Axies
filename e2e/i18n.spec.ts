@@ -70,14 +70,14 @@ test.describe('Brazilian Portuguese device language', () => {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Configurações');
     await page.goto('/games/beat-accuracy/play');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Precisão rítmica');
-    await expect(page.getByText(/Pressione Espaço, clique ou toque/)).toBeVisible();
+    await expect(page.getByText(/Toque, clique ou pressione Espaço/)).toBeVisible();
   });
 });
 
 for (const [locale, expectedLang, title, settings, game, rules] of [
-  ['zh-CN', 'zh-Hans', '选择游戏', '设置', '节奏精度', '按空格键、点击或轻触'],
-  ['zh-TW', 'zh-Hant', '選擇遊戲', '設定', '節奏精準度', '按空白鍵、點擊或輕觸'],
-  ['zh-HK', 'zh-Hant', '選擇遊戲', '設定', '節奏精準度', '按空白鍵、點擊或輕觸'],
+  ['zh-CN', 'zh-Hans', '选择游戏', '设置', '节奏精度', '标记经过中心时点击、触碰或按空格键'],
+  ['zh-TW', 'zh-Hant', '選擇遊戲', '設定', '節奏精準度', '標記經過中心時點擊、觸碰或按空白鍵'],
+  ['zh-HK', 'zh-Hant', '選擇遊戲', '設定', '節奏精準度', '標記經過中心時點擊、觸碰或按空白鍵'],
 ] as const) {
   test.describe(`Chinese device language: ${locale}`, () => {
     test.use({ locale });
@@ -113,14 +113,14 @@ test.describe('Korean device language', () => {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('설정');
     await page.goto('/games/beat-accuracy/play');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('리듬 정확도');
-    await expect(page.getByText(/스페이스바를 누르거나 클릭 또는 터치하세요/)).toBeVisible();
+    await expect(page.getByText(/마커가 중앙을 지날 때 터치, 클릭 또는 Space를 누르세요/)).toBeVisible();
   });
 });
 
 for (const [locale, expectedLang, home, settings, game, rules] of [
-  ['de-DE', 'de', 'Wähle ein Spiel', 'Einstellungen', 'Rhythmuspräzision', 'Drücke die Leertaste, klicke oder tippe'],
-  ['fr-FR', 'fr', 'Choisis un jeu', 'Paramètres', 'Précision rythmique', 'Appuie sur Espace, clique ou touche'],
-  ['fr-CA', 'fr', 'Choisis un jeu', 'Paramètres', 'Précision rythmique', 'Appuie sur Espace, clique ou touche'],
+  ['de-DE', 'de', 'Wähle ein Spiel', 'Einstellungen', 'Rhythmuspräzision', 'Tippe, klicke oder drücke die Leertaste'],
+  ['fr-FR', 'fr', 'Choisis un jeu', 'Paramètres', 'Précision rythmique', 'Touchez, cliquez ou appuyez sur Espace'],
+  ['fr-CA', 'fr', 'Choisis un jeu', 'Paramètres', 'Précision rythmique', 'Touchez, cliquez ou appuyez sur Espace'],
 ] as const) {
   test.describe(`European language: ${locale}`, () => {
     test.use({ locale });
@@ -149,8 +149,8 @@ for (const [locale, expectedLang, home, settings, game, rules] of [
 }
 
 for (const [locale, expectedLang, home, settings, game, rules] of [
-  ['ru-RU', 'ru', 'Выбери игру', 'Настройки', 'Точность ритма', 'Нажми пробел, щёлкни или коснись экрана'],
-  ['id-ID', 'id', 'Pilih game', 'Pengaturan', 'Akurasi Ritme', 'Tekan Spasi, klik, atau ketuk'],
+  ['ru-RU', 'ru', 'Выбери игру', 'Настройки', 'Точность ритма', 'Нажимайте пробел, кнопку мыши или экран'],
+  ['id-ID', 'id', 'Pilih game', 'Pengaturan', 'Akurasi Ritme', 'Ketuk, klik, atau tekan Spasi'],
 ] as const) {
   test.describe(`Device language: ${locale}`, () => {
     test.use({ locale });
@@ -200,9 +200,9 @@ test.describe('narrow German settings regression', () => {
 });
 
 for (const [locale, expectedLang, home, settings, game, rules] of [
-  ['hi-IN', 'hi', 'गेम चुनें', 'सेटिंग्स', 'लय सटीकता', 'स्पेस दबाएँ, क्लिक करें या टैप करें'],
-  ['ar-SA', 'ar', 'اختر لعبة', 'الإعدادات', 'دقة الإيقاع', 'اضغط مفتاح المسافة أو انقر أو المس الشاشة'],
-  ['ar-EG', 'ar', 'اختر لعبة', 'الإعدادات', 'دقة الإيقاع', 'اضغط مفتاح المسافة أو انقر أو المس الشاشة'],
+  ['hi-IN', 'hi', 'गेम चुनें', 'सेटिंग्स', 'लय सटीकता', 'मार्कर केंद्र से गुज़रे तब टैप, क्लिक या Space दबाएँ'],
+  ['ar-SA', 'ar', 'اختر لعبة', 'الإعدادات', 'دقة الإيقاع', 'انقر أو المس الشاشة أو اضغط المسافة'],
+  ['ar-EG', 'ar', 'اختر لعبة', 'الإعدادات', 'دقة الإيقاع', 'انقر أو المس الشاشة أو اضغط المسافة'],
 ] as const) {
   test.describe(`Device language: ${locale}`, () => {
     test.use({ locale });
@@ -264,8 +264,8 @@ test.describe('Arabic physical input order', () => {
 });
 
 for (const [locale, expectedLang, home, settings, game, rules] of [
-  ['tr-TR', 'tr', 'Bir oyun seç', 'Ayarlar', 'Ritim Doğruluğu', 'Boşluk tuşuna bas, tıkla veya dokun'],
-  ['vi-VN', 'vi', 'Chọn trò chơi', 'Cài đặt', 'Độ Chính Xác Nhịp Điệu', 'Nhấn phím cách, nhấp hoặc chạm'],
+  ['tr-TR', 'tr', 'Bir oyun seç', 'Ayarlar', 'Ritim Doğruluğu', 'İşaretçi merkezden geçerken dokun, tıkla veya Boşluk tuşuna bas'],
+  ['vi-VN', 'vi', 'Chọn trò chơi', 'Cài đặt', 'Độ Chính Xác Nhịp Điệu', 'Chạm, nhấp hoặc nhấn Space'],
 ] as const) {
   test.describe(`Device language: ${locale}`, () => {
     test.use({ locale });
