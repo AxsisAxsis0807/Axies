@@ -77,6 +77,10 @@ test('blocked import journal recovery archives bytes and re-enables saving', asy
   await expect(page.getByText('Unavailable — results are session-only', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Recover blocked import', exact: true }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Recover blocked import', exact: true }).click();
+  // Recovery acquires the storage lock asynchronously. Wait for the UI's success boundary,
+  // then verify all three persisted values; never treat an early read as completion.
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.getByText('Saved', { exact: true })).toBeVisible();
   expect(await page.evaluate(() => localStorage.getItem('axies.state.v1'))).toBe(primary);
   expect(await page.evaluate(() => localStorage.getItem('axies.state.import.pending'))).toBeNull();
   expect(await page.evaluate(() => localStorage.getItem('axies.state.import.recovery.raw'))).toBe('{broken journal');
