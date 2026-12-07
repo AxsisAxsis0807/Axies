@@ -61,7 +61,7 @@ export function rankProgress(rule: RankRule, score: number): RankProgress {
     current,
     next: next.rank,
     ratio: Math.min(1, Math.max(0, ratio)),
-    remaining: Math.max(0, Number((next.min - score).toFixed(2))),
+    remaining: Math.max(0, Number((rule.direction === 'higher' ? next.min - score : score - next.min).toFixed(2))),
   };
 }
 

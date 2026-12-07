@@ -62,3 +62,14 @@ describe('bestRank', () => {
     expect(bestRank({ direction: 'higher', thresholds: higher }, [])).toBe('UNRANKED');
   });
 });
+
+
+describe('lower-is-better rank progress', () => {
+  it('reports the remaining improvement with the correct sign', () => {
+    const rule = { direction: 'lower' as const, thresholds: lower };
+    expect(rankProgress(rule, 65)).toMatchObject({ current: 'SILVER', next: 'GOLD', ratio: 0.5, remaining: 5 });
+    expect(rankProgress(rule, 90)).toMatchObject({ current: 'IRON', next: 'BRONZE', remaining: 10 });
+    expect(rankProgress(rule, 100)).toMatchObject({ current: 'UNRANKED', next: 'IRON', remaining: 10 });
+    expect(rankProgress(rule, 20)).toMatchObject({ current: 'GRANDMASTER', next: null, remaining: null });
+  });
+});
