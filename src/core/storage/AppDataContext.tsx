@@ -255,9 +255,10 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
     return result;
   }), [applyState, refreshJournal]);
 
-  const importData = useCallback((text: string) => withStorageWriteLock<boolean>(() => {
+  const importData = useCallback(async (text: string) => {
     const next = parseImport(text);
     if (!next) return false;
+    return withStorageWriteLock<boolean>(() => {
     if (primaryRaw.current === undefined) return false;
     const replacement = { ...next, updatedAt: Date.now() };
     const result = replaceStateWithBackup(currentState.current, replacement, primaryRaw.current);
@@ -273,7 +274,8 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
   }, false).then(result => {
     if (!result) { setStorageOk(false); refreshJournal(); }
     return result;
-  }), [applyState, refreshJournal]);
+    });
+  }, [applyState, refreshJournal]);
 
   const restoreBackup = useCallback(() => withStorageWriteLock<boolean>(() => {
     const backup = readBackup();

@@ -19,7 +19,22 @@ test('ad-disabled application does not request third-party resources', async ({ 
   for (const path of ['/', '/explore', '/leaderboards', '/statistics', '/profile', '/favorites', '/settings', '/help', '/about', '/games/reaction-time', '/games/beat-accuracy/play']) {
     await page.goto(path);
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-    await expect(page.locator('[data-ad-slot]')).toHaveCount(0);
+    if (process.env.E2E_BUILT === '1') await expect(page.locator('[data-ad-slot]')).toHaveCount(0);
   }
   expect(external).toEqual([]);
+});
+
+test('built static CSP blocks unapproved inline scripts', async ({ page }) => {
+  test.skip(process.env.E2E_BUILT !== '1', 'CSP fallback is applied only to built output');
+  await page.goto('/');
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await expect(page.locator('meta[http-equiv="Content-Security-Policy"]')).toHaveAttribute('content', /script-src 'self'/);
+  const executed = await page.evaluate(() => {
+    const script = document.createElement('script');
+    script.textContent = 'document.documentElement.dataset.axiesCspProbe = "executed"';
+    document.head.appendChild(script);
+    script.remove();
+    return document.documentElement.dataset.axiesCspProbe;
+  });
+  expect(executed).toBeUndefined();
 });

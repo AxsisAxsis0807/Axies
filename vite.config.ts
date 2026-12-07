@@ -9,7 +9,26 @@ const allowedHosts = (process.env.VITE_ALLOWED_HOSTS ?? '')
   .filter(Boolean);
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [
+    react(),
+    {
+      name: 'axies-static-security-policy',
+      apply: 'build',
+      transformIndexHtml() {
+        // Build-only fallback for static hosts. HTTP headers are still required
+        // for frame-ancestors, HSTS and Permissions-Policy.
+        return [
+          { tag: 'meta', attrs: { 'http-equiv': 'Content-Security-Policy', content: [
+            "default-src 'self'", "script-src 'self'", "style-src 'self' 'unsafe-inline'",
+            "img-src 'self' data: blob:", "font-src 'self'", "connect-src 'self'",
+            "object-src 'none'", "base-uri 'self'", "form-action 'self'", "frame-src 'none'",
+            "worker-src 'self'",
+          ].join('; ') }, injectTo: 'head-prepend' },
+          { tag: 'meta', attrs: { name: 'referrer', content: 'strict-origin-when-cross-origin' }, injectTo: 'head' },
+        ];
+      },
+    },
+  ],
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),
