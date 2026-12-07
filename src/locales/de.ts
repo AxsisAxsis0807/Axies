@@ -193,7 +193,7 @@ export const de = {
   "game.memory.name": "Visuelles Gedächtnis",
   "game.memory.tagline": "Mustererinnerung",
   "game.memory.description": "Beobachte, welche Felder aufleuchten, und wähle anschließend alle gesehenen Felder aus. Gemessen werden die korrekten Felder über alle Runden.",
-  "game.memory.rules": "In jeder Runde leuchten mehrere Felder nacheinander auf. Sobald das Raster zurückgesetzt ist, wähle alle zuvor beleuchteten Felder. Falsche Felder zählen als Fehler. Das Muster wird mit jeder Runde länger. Dein Ergebnis ist die Gesamtzahl korrekt erinnerter Felder.",
+  "game.memory.rules": "In jeder Runde leuchten Felder nacheinander auf. Wähle danach so viele unterschiedliche Felder aus, wie aufgeleuchtet sind. Jede Auswahl verbraucht einen Versuch, richtig oder falsch; Wiederholungen werden ignoriert. Die Runde endet nach allen Versuchen. Die Punktzahl ist die Summe richtiger Auswahlen. Das Muster wird länger.",
   "game.taps.name": "Tippgeschwindigkeit",
   "game.taps.tagline": "Eingaberate",
   "game.taps.description": "Tippe in einem festen Zeitfenster möglichst schnell. Gemessen werden Eingaben pro Sekunde.",

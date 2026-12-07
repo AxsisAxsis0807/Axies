@@ -25,7 +25,6 @@ export default function VisualMemory({ settings, finish, setHud, sound, t }: Gam
   const [phase, setPhase] = useState<'show' | 'recall'>('show');
   const [lit, setLit] = useState<number | null>(null);
   const [chosen, setChosen] = useState<number[]>([]);
-  const [wrongCell, setWrongCell] = useState<number | null>(null);
   const [lastMiss, setLastMiss] = useState(false);
   const inputs = useRef(new Set<InputMethod>());
   const hits = useRef(0);
@@ -77,7 +76,6 @@ export default function VisualMemory({ settings, finish, setHud, sound, t }: Gam
     chosenRef.current = [];
     roundDone.current = false;
     setChosen([]);
-    setWrongCell(null);
     setLastMiss(false);
     patternTotal.current.set(round, length);
 
@@ -119,27 +117,27 @@ export default function VisualMemory({ settings, finish, setHud, sound, t }: Gam
     if (phase !== 'recall' || finished.current || roundDone.current) return;
     if (chosenRef.current.includes(cell)) return;
     inputs.current.add(method);
-    if (pattern.includes(cell)) {
-      const next = [...chosenRef.current, cell];
-      chosenRef.current = next;
-      setChosen(next);
+    // Every distinct selection consumes one attempt, even if incorrect.
+    const next = [...chosenRef.current, cell];
+    chosenRef.current = next;
+    setChosen(next);
+    const correct = pattern.includes(cell);
+    setLastMiss(!correct);
+    if (correct) {
       hits.current += 1;
       sound.hit();
-      if (next.length >= pattern.length) {
-        roundDone.current = true;
-        timers.current.push(
-          window.setTimeout(() => {
-            if (round + 1 >= rounds) finishRun();
-            else setRound((value) => value + 1);
-          }, 380),
-        );
-      }
     } else {
       misses.current += 1;
-      setWrongCell(cell);
-      setLastMiss(true);
       sound.miss();
-      timers.current.push(window.setTimeout(() => setWrongCell(null), 220));
+    }
+    if (next.length >= pattern.length) {
+      roundDone.current = true;
+      timers.current.push(
+        window.setTimeout(() => {
+          if (round + 1 >= rounds) finishRun();
+          else setRound((value) => value + 1);
+        }, 380),
+      );
     }
     setHud({
       scoreLabel: 'PTS',
@@ -174,12 +172,13 @@ export default function VisualMemory({ settings, finish, setHud, sound, t }: Gam
         {Array.from({ length: cellCount }, (_, cell) => {
           const isLit = lit === cell;
           const isChosen = chosen.includes(cell);
-          const isWrong = wrongCell === cell;
+          const isWrong = isChosen && !pattern.includes(cell);
           return (
             <button
               key={cell}
               type="button"
               disabled={phase !== 'recall'}
+              aria-pressed={isChosen}
               onPointerDown={(event) => {
                 if (event.button !== 0 && event.pointerType === 'mouse') return;
                 selectCell(cell, inputMethodFromPointer(event.pointerType));
@@ -193,10 +192,10 @@ export default function VisualMemory({ settings, finish, setHud, sound, t }: Gam
               style={{
                 backgroundColor: isLit
                   ? 'var(--c-accent)'
-                  : isChosen
-                    ? 'color-mix(in srgb, var(--c-success) 24%, var(--c-card))'
-                    : isWrong
-                      ? 'color-mix(in srgb, var(--c-danger) 24%, var(--c-card))'
+                  : isWrong
+                    ? 'color-mix(in srgb, var(--c-danger) 24%, var(--c-card))'
+                    : isChosen
+                      ? 'color-mix(in srgb, var(--c-success) 24%, var(--c-card))'
                       : 'var(--c-bg)',
                 transform: isLit ? 'scale(0.94)' : undefined,
               }}
@@ -205,14 +204,13 @@ export default function VisualMemory({ settings, finish, setHud, sound, t }: Gam
         })}
       </div>
 
-      <div className="h-5 text-xs" aria-live="polite">
+      <div className="flex flex-wrap justify-center gap-2 text-xs" aria-live="polite">
+        <span className="text-muted tabular" data-testid="memory-attempts">
+          {chosen.length}/{pattern.length}
+        </span>
         {lastMiss ? (
           <span style={{ color: 'var(--c-danger)' }}>{t('game.memory.miss')}</span>
-        ) : (
-          <span className="text-muted tabular">
-            {chosen.length}/{pattern.length}
-          </span>
-        )}
+        ) : null}
       </div>
     </div>
   );

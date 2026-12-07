@@ -193,7 +193,7 @@ export const zhHans = {
   "game.memory.name": "视觉记忆",
   "game.memory.tagline": "图案记忆",
   "game.memory.description": "观察格子亮起，然后选出所有亮过的格子。测量各轮正确记忆的格子数。",
-  "game.memory.rules": "每轮依次点亮一组格子。网格恢复后，选择所有亮过的格子。选错计为失误。随着轮次增加，图案长度也会增加。成绩为正确记忆的格子总数。",
+  "game.memory.rules": "每轮格子依次亮起。熄灭后，选择与亮起数量相同的不同格子。无论对错，每次选择都消耗一次机会，重复选择无效。用完机会后进入下一轮。得分为正确选择的总数，图案随轮次变长。",
   "game.taps.name": "点击速度",
   "game.taps.tagline": "连续输入速率",
   "game.taps.description": "在规定时间内尽快点击，测量每秒点击次数。",

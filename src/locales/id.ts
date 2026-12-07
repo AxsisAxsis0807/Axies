@@ -193,7 +193,7 @@ export const id = {
   "game.memory.name": "Memori Visual",
   "game.memory.tagline": "Mengingat pola",
   "game.memory.description": "Perhatikan kotak yang menyala, lalu pilih semua kotak yang kamu lihat. Jumlah kotak benar diukur dari beberapa ronde.",
-  "game.memory.rules": "Setiap ronde menyalakan sejumlah kotak satu per satu. Setelah kisi kembali kosong, pilih semua kotak yang sebelumnya menyala. Memilih kotak salah dihitung sebagai kesalahan. Pola bertambah panjang setiap ronde. Skormu adalah jumlah kotak yang diingat dengan benar.",
+  "game.memory.rules": "Setiap ronde, sel menyala satu per satu. Pilih sel berbeda sebanyak jumlah sel yang menyala. Setiap pilihan menghabiskan satu kesempatan, benar atau salah; pilihan berulang diabaikan. Ronde berakhir saat kesempatan habis. Skor adalah total pilihan benar. Pola bertambah panjang.",
   "game.taps.name": "Kecepatan Ketuk",
   "game.taps.tagline": "Laju input",
   "game.taps.description": "Ketuk secepat mungkin dalam waktu tetap. Jumlah ketukan per detik diukur.",

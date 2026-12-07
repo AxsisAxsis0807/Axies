@@ -136,3 +136,15 @@ describe('condition-specific summaries', () => {
     expect(latestConditionBest(game, [older, first, newest, legacy])).toEqual(first);
   });
 });
+
+describe('Visual Memory rule revision', () => {
+  it('keeps previous fixed-score results out of the new rules bucket', () => {
+    const game = GAME_CATALOG.find((item) => item.id === 'memory')!;
+    expect(game.rulesVersion).toBe('1.3.0');
+    const old = record({ gameId: 'memory', slug: 'visual-memory', unit: 'pts', lowerIsBetter: false, score: 24, rulesVersion: '1.2.0', settings: { rounds: '6', grid: '4' } });
+    const current = { ...old, id: 'new-memory', score: 18, rulesVersion: game.rulesVersion };
+    expect(bestInBucket([old, current], recordBucket(current), false)?.score).toBe(18);
+    expect(currentBucketBests(game, [old, current])).toEqual([current]);
+    expect(old.score).toBe(24);
+  });
+});

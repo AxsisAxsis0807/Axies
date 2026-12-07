@@ -596,8 +596,7 @@ export const en = {
   'game.memory.tagline': 'Pattern recall',
   'game.memory.description':
     'Watch cells light up, then select every cell you saw. Measures correct cells across rounds.',
-  'game.memory.rules':
-    'Each round flashes a set of cells one by one. When the grid clears, select every cell that was lit. Selecting a wrong cell counts as a miss. Pattern length grows over the rounds. Your score is the total number of cells recalled correctly.',
+  "game.memory.rules": "Each round flashes cells one by one. When the grid clears, select as many distinct cells as were lit. Each selection uses one attempt, correct or wrong; repeated selections are ignored. The round ends when all attempts are used. Your score is the total number of correct selections. The pattern grows over the rounds.",
 
   'game.taps.name': 'Tap Speed',
   'game.taps.tagline': 'Raw input throughput',

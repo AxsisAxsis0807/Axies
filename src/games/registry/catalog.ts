@@ -106,7 +106,7 @@ export const GAME_CATALOG: GameDefinition[] = [
   {
     ...base,
     id: 'memory',
-    rulesVersion: '1.2.0',
+    rulesVersion: '1.3.0',
     slug: 'visual-memory',
     nameKey: 'game.memory.name',
     taglineKey: 'game.memory.tagline',

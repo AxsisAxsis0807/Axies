@@ -193,7 +193,7 @@ export const ptBR = {
   "game.memory.name": "Memória visual",
   "game.memory.tagline": "Memorização de padrões",
   "game.memory.description": "Observe as células acenderem e selecione todas as que viu. Mede as células corretas ao longo das rodadas.",
-  "game.memory.rules": "A cada rodada, um conjunto de células acende uma por vez. Quando a grade apagar, selecione todas as que acenderam. Selecionar uma célula incorreta conta como erro. O padrão aumenta a cada rodada. Sua pontuação é o total de células lembradas corretamente.",
+  "game.memory.rules": "A cada rodada, as células acendem uma por vez. Selecione tantas células distintas quantas acenderam. Cada seleção consome uma tentativa, certa ou errada; repetições são ignoradas. A rodada termina quando as tentativas acabam. A pontuação é o total de acertos. O padrão cresce a cada rodada.",
   "game.taps.name": "Velocidade de toques",
   "game.taps.tagline": "Taxa de comandos",
   "game.taps.description": "Toque o mais rápido possível durante um período fixo. Mede toques por segundo.",

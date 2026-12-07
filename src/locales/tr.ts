@@ -193,7 +193,7 @@ export const tr = {
   "game.memory.name": "Görsel Hafıza",
   "game.memory.tagline": "Desenleri hatırlama",
   "game.memory.description": "Yanan hücreleri izle, ardından gördüklerinin tümünü seç. Turlar boyunca doğru hücreler sayılır.",
-  "game.memory.rules": "Her turda bir grup hücre sırayla yanar. Izgara temizlenince yanan tüm hücreleri seç. Yanlış hücre seçmek hata sayılır. Desen her turda uzar. Skorun doğru hatırlanan hücrelerin toplamıdır.",
+  "game.memory.rules": "Her turda hücreler sırayla yanar. Yanan hücre sayısı kadar farklı hücre seç. Doğru veya yanlış her seçim bir hakkı tüketir; tekrarlar yok sayılır. Haklar bitince tur sona erer. Puan, doğru seçimlerin toplamıdır. Desen turlar ilerledikçe uzar.",
   "game.taps.name": "Dokunma Hızı",
   "game.taps.tagline": "Giriş sıklığı",
   "game.taps.description": "Belirli süre boyunca olabildiğince hızlı dokun. Saniye başına dokunma ölçülür.",

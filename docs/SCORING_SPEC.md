@@ -150,3 +150,6 @@ Visual Memory and Command Input also use rules 1.2.0 after duplicate/rapid-input
 
 ## Rhythm presentation repair
 Beat lead-in no longer displays phantom sweeps and remaining beats count elapsed judgement windows, independent of hits. Four-Key notes are centred on the physical judgement line at their scheduled time. Scoring windows and formulas unchanged; gameVersion 1.0.1 for both. Deterministic runtime tests cover hits, boundary inputs, duplicates, missed notes, stray presses and all six two-lane chords. These are simulated-clock tests, not hardware latency measurements.
+
+## Visual Memory rules 1.3.0
+Each round accepts exactly as many distinct selections as the flashed pattern contains. A wrong cell consumes one attempt; repeated selections of either a correct or wrong cell are ignored. After the attempt budget is exhausted, the next round begins. Score remains total correct cells, accuracy is correct cells divided by total available attempts, and invalidTrials counts wrong distinct selections. Earlier rules 1.0–1.2 records remain unchanged and separate. Rank thresholds are still provisional; calibration across round counts is unresolved (the six-round maximum is 24, below the current Grandmaster threshold of 28).

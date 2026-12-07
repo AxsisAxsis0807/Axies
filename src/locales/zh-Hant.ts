@@ -193,7 +193,7 @@ export const zhHant = {
   "game.memory.name": "視覺記憶",
   "game.memory.tagline": "圖案記憶",
   "game.memory.description": "觀察格子亮起，再選出所有亮過的格子。測量各回合正確記憶的格子數。",
-  "game.memory.rules": "每回合依序點亮一組格子。格線恢復後，選擇所有亮過的格子。選錯計為失誤。隨著回合增加，圖案長度也會增加。成績為正確記憶的格子總數。",
+  "game.memory.rules": "每輪格子依次亮起。熄滅後，選擇與亮起數量相同的不同格子。無論對錯，每次選擇都消耗一次機會，重複選擇無效。用完機會後進入下一輪。分數為正確選擇的總數，圖案隨輪次變長。",
   "game.taps.name": "點擊速度",
   "game.taps.tagline": "連續輸入速率",
   "game.taps.description": "在規定時間內盡快點擊，測量每秒點擊次數。",

@@ -193,7 +193,7 @@ export const vi = {
   "game.memory.name": "Trí Nhớ Thị Giác",
   "game.memory.tagline": "Ghi nhớ mẫu",
   "game.memory.description": "Quan sát các ô sáng lên rồi chọn tất cả ô đã thấy. Đo số ô đúng qua các vòng.",
-  "game.memory.rules": "Mỗi vòng có một nhóm ô sáng lần lượt. Khi lưới trở lại trạng thái trống, chọn mọi ô đã sáng. Chọn sai ô tính là lỗi. Mẫu dài thêm sau mỗi vòng. Điểm là tổng số ô nhớ đúng.",
+  "game.memory.rules": "Mỗi vòng, các ô sáng lần lượt. Chọn số ô khác nhau bằng số ô đã sáng. Mỗi lựa chọn dùng một lượt, dù đúng hay sai; lựa chọn lặp lại bị bỏ qua. Vòng kết thúc khi hết lượt. Điểm là tổng số lựa chọn đúng. Mẫu dài dần qua các vòng.",
   "game.taps.name": "Tốc Độ Chạm",
   "game.taps.tagline": "Tần suất thao tác",
   "game.taps.description": "Chạm nhanh nhất trong thời gian cố định. Đo số lần chạm mỗi giây.",

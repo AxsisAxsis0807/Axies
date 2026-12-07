@@ -193,7 +193,7 @@ export const es = {
   "game.memory.name": "Memoria visual",
   "game.memory.tagline": "Recuerdo de patrones",
   "game.memory.description": "Observa cómo se iluminan las casillas y selecciona todas las que viste. Se cuentan las casillas correctas de todas las rondas.",
-  "game.memory.rules": "En cada ronda se ilumina una serie de casillas de una en una. Cuando se borre la cuadrícula, selecciona todas las que se iluminaron. Seleccionar una casilla incorrecta cuenta como fallo. El patrón se alarga en cada ronda. Tu puntuación es el total de casillas recordadas correctamente.",
+  "game.memory.rules": "En cada ronda se iluminan casillas una a una. Selecciona tantas casillas distintas como se iluminaron. Cada selección consume un intento, acertada o no; las repetidas se ignoran. La ronda termina al agotar los intentos. La puntuación es el total de aciertos. El patrón crece con las rondas.",
   "game.taps.name": "Velocidad de pulsación",
   "game.taps.tagline": "Frecuencia de entrada",
   "game.taps.description": "Pulsa lo más rápido posible durante un tiempo fijo. Se miden las pulsaciones por segundo.",

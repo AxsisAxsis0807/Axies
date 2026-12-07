@@ -193,7 +193,7 @@ export const fr = {
   "game.memory.name": "Mémoire visuelle",
   "game.memory.tagline": "Mémorisation de motifs",
   "game.memory.description": "Observe les cases qui s’allument, puis sélectionne toutes celles que tu as vues. Le nombre de cases correctes est mesuré sur plusieurs manches.",
-  "game.memory.rules": "À chaque manche, des cases s’allument une par une. Lorsque la grille s’efface, sélectionne toutes les cases qui se sont allumées. Une mauvaise case compte comme une erreur. Le motif s’allonge à chaque manche. Ton score est le nombre total de cases correctement mémorisées.",
+  "game.memory.rules": "À chaque manche, des cases s’allument une à une. Sélectionnez autant de cases distinctes qu’il y en avait d’allumées. Chaque choix utilise un essai, correct ou non ; les répétitions sont ignorées. La manche se termine lorsque les essais sont épuisés. Le score est le total des bonnes réponses. Le motif s’allonge.",
   "game.taps.name": "Vitesse de frappe",
   "game.taps.tagline": "Fréquence de saisie",
   "game.taps.description": "Tape le plus vite possible pendant une durée fixe. Le nombre de frappes par seconde est mesuré.",
