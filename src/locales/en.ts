@@ -264,7 +264,7 @@ export const en = {
   'result.accuracy': 'Accuracy',
   'result.shareCopied': 'Result copied to the clipboard.',
   'result.shareFailed': 'Sharing is not available in this browser.',
-  'result.cardDownloaded': 'Result card downloaded.',
+  "result.cardDownloaded": "Result card download started.",
   'result.shareText': 'AXIES — {game}: {score} {unit} ({rank})',
   'result.square': 'Square 1:1',
   'result.portrait': 'Portrait 9:16',
@@ -382,7 +382,7 @@ export const en = {
   'profile.deleteAction': 'Delete everything',
   'profile.importSuccess': 'Data imported successfully.',
   'profile.importError': 'That file could not be imported. No data was changed.',
-  'profile.exportSuccess': 'Export downloaded.',
+  "profile.exportSuccess": "Export download started.",
   'profile.guestName': 'Player',
 
   'favorites.title': 'Favorites',
@@ -589,8 +589,7 @@ export const en = {
 
   'game.beat.name': 'Beat Accuracy',
   'game.beat.tagline': 'Rhythm input precision',
-  'game.beat.description':
-    'Tap in time with a visual beat and measure your average timing error.',
+  "game.beat.description": "Tap along with a visual beat. Timing errors, missed beats and extra taps affect your score.",
   "game.beat.rules": "Tap or press Space as the marker crosses the centre. A hit is within ±180 ms. Each missed beat or extra press adds 180 ms to the total error; divide by the number of beats. No hits score 1000 ms, and the score is capped at 1000 ms. Lower is better. Audio is optional.",
 
   'game.memory.name': 'Visual Memory',

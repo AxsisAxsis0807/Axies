@@ -262,7 +262,7 @@ export const ja: Record<MessageKey, string> = {
   'result.accuracy': '精度',
   'result.shareCopied': '結果をクリップボードにコピーしました。',
   'result.shareFailed': 'このブラウザでは共有を利用できません。',
-  'result.cardDownloaded': '結果カードをダウンロードしました。',
+  "result.cardDownloaded": "結果カードのダウンロードを開始しました。",
   'result.shareText': 'AXIES — {game}: {score} {unit}（{rank}）',
   'result.square': '正方形 1:1',
   'result.portrait': '縦長 9:16',
@@ -376,7 +376,7 @@ export const ja: Record<MessageKey, string> = {
   'profile.deleteAction': 'すべて削除',
   'profile.importSuccess': 'データをインポートしました。',
   'profile.importError': 'このファイルはインポートできませんでした。データは変更されていません。',
-  'profile.exportSuccess': 'エクスポートをダウンロードしました。',
+  "profile.exportSuccess": "エクスポートのダウンロードを開始しました。",
   'profile.guestName': 'プレイヤー',
 
   'favorites.title': 'お気に入り',
@@ -579,8 +579,7 @@ export const ja: Record<MessageKey, string> = {
 
   'game.beat.name': 'ビート精度',
   'game.beat.tagline': 'リズム入力精度',
-  'game.beat.description':
-    '視覚ビートに合わせて入力し、平均タイミング誤差を測定します。',
+  "game.beat.description": "視覚的なビートに合わせて入力します。タイミングのずれ、ミス、余分な入力がスコアに影響します。",
   "game.beat.rules": "マーカーが中央を通過するときにタップ、クリック、またはSpaceを押します。判定幅は±180msです。未ヒットの拍と余分な入力1回につき180msを誤差の合計に加え、拍数で割ります。ヒットが0回なら1000ms、スコアの上限も1000msです。低いほど優秀です。音声は任意です。",
 
   'game.memory.name': '視覚記憶',
