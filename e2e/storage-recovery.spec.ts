@@ -42,3 +42,25 @@ test('a corrupt primary stays byte-for-byte intact until explicit recovery', asy
   expect(state.settings.language).toBe('en');
   expect(await page.evaluate(() => localStorage.getItem('axies.state.import.pending'))).toBeNull();
 });
+
+
+test('profile save acknowledges durable writes and rejects a stale tab without a success notice', async ({ page, context }) => {
+  await page.goto('/settings');
+  await page.locator('#settings-language').selectOption('en');
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('axies.state.v1') ?? '{}').settings?.language)).toBe('en');
+  await page.goto('/profile');
+  const other = await context.newPage();
+  try {
+    await other.goto('/profile');
+    await page.locator('#profile-name').fill('First profile');
+    await page.getByRole('button', { name: 'Save name', exact: true }).click();
+    await expect(page.getByText('Saved', { exact: true })).toBeVisible();
+    await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('axies.state.v1') ?? '{}').profile?.displayName)).toBe('First profile');
+    await other.locator('#profile-name').fill('Stale profile');
+    await other.getByRole('button', { name: 'Save name', exact: true }).click();
+    await expect(other.getByText('Could not save to this browser’s storage.', { exact: true })).toBeVisible();
+    await expect(other.getByText('Saved', { exact: true })).toHaveCount(0);
+    await expect(other.locator('#profile-name')).toHaveValue('Stale profile');
+    expect(await other.evaluate(() => JSON.parse(localStorage.getItem('axies.state.v1') ?? '{}').profile?.displayName)).toBe('First profile');
+  } finally { await other.close(); }
+});

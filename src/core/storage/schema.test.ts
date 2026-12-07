@@ -245,3 +245,22 @@ describe('storage transaction safety', () => {
     expect(localStorage.getItem(IMPORT_JOURNAL_KEY)).toBeNull();
   });
 });
+
+
+describe('independent backup readability', () => {
+  it('can read a valid backup despite a malformed import journal without allowing writes', () => {
+    const backup = createInitialState(100);
+    const primary = '{broken primary';
+    const journal = '{broken journal';
+    expect(writeBackup(backup)).toBe(true);
+    localStorage.setItem(STORAGE_KEY, primary);
+    localStorage.setItem(IMPORT_JOURNAL_KEY, journal);
+    expect(readBackup()).toEqual(backup);
+    expect(loadState()).toMatchObject({ state: backup, recoveredFromBackup: true, recoveryRequired: true });
+    expect(persistState(backup, primary).ok).toBe(false);
+    expect(replaceStateWithBackup(backup, backup, primary).ok).toBe(false);
+    expect(localStorage.getItem(STORAGE_KEY)).toBe(primary);
+    expect(localStorage.getItem(IMPORT_JOURNAL_KEY)).toBe(journal);
+    expect(localStorage.getItem(BACKUP_KEY)).toBe(JSON.stringify(backup));
+  });
+});

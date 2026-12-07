@@ -181,8 +181,12 @@ export function readBackup(): AppState | null {
   const storage = readStorage();
   if (!storage) return null;
   try {
-    const pending = readImportJournal(storage);
-    if (pending && storage.getItem(STORAGE_KEY) === pending.after) return parseImport(pending.backup);
+    // An unreadable transaction journal must still block writes, but must not
+    // hide a separately valid backup from read-only recovery and export.
+    try {
+      const pending = readImportJournal(storage);
+      if (pending && storage.getItem(STORAGE_KEY) === pending.after) return parseImport(pending.backup);
+    } catch { /* Keep the journal untouched; fall back to the existing backup. */ }
     const raw = storage.getItem(BACKUP_KEY);
     if (!raw) return null;
     return parseImport(raw);

@@ -40,7 +40,7 @@ interface AppDataValue {
   updateSettings: (patch: Partial<Settings>) => void;
   resetSettings: () => void;
   setGameSettings: (gameId: string, settings: GameSettings) => void;
-  saveProfile: (profile: Profile) => void;
+  saveProfile: (profile: Profile) => boolean;
   addRecord: (record: ScoreRecord) => void;
   toggleFavorite: (gameId: string) => boolean;
   exportData: () => void;
@@ -134,16 +134,31 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
     }));
   }, []);
 
-  const saveProfile = useCallback((profile: Profile) => {
-    setState((prev) => ({
-      ...prev,
+  const saveProfile = useCallback((profile: Profile): boolean => {
+    if (primaryRaw.current === undefined) {
+      setStorageOk(false);
+      return false;
+    }
+    const next: AppState = {
+      ...state,
       profile: {
         displayName: profile.displayName.trim().slice(0, 32),
         avatar: profile.avatar,
       },
       updatedAt: Date.now(),
-    }));
-  }, []);
+    };
+    const result = persistState(next, primaryRaw.current);
+    if (!result.ok || result.raw === undefined) {
+      setStorageOk(false);
+      if (result.reason === 'parse') setRecoveryAvailable(getRecoveryRaw() !== null);
+      return false;
+    }
+    primaryRaw.current = result.raw;
+    lastPersisted.current = next;
+    setStorageOk(true);
+    setState(next);
+    return true;
+  }, [state]);
 
   const addRecord = useCallback((record: ScoreRecord) => {
     setState((prev) => ({

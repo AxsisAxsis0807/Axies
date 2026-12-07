@@ -138,8 +138,8 @@ export default function ProfilePage() {
             variant="primary"
             className="mt-4 w-full"
             onClick={() => {
-              saveProfile({ displayName: name, avatar });
-              push(t('common.saved'));
+              if (saveProfile({ displayName: name, avatar })) push(t('common.saved'));
+              else push(t('toast.storageError'));
             }}
           >
             {t('profile.saveName')}
