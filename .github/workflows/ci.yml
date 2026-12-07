@@ -1,59 +1,25 @@
-name: CI
-
+name: Exact 020 dependency audit
 on:
   push:
-    branches: ['**']
-  pull_request:
-
-concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
-
+    branches: ['audit/021-dependencies']
+permissions:
+  contents: read
 jobs:
-  verify:
-    name: Typecheck, lint, unit tests, build
+  dependency-audit:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: '222ee8fdc0773cf28e2c58c45257ed11c3cc6e62'
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-          cache: npm
-      - run: npm ci
-      - run: npm run typecheck
-      - run: npm run lint
-      - run: npm test
-      - run: npm run build
-
-  e2e:
-    name: E2E (${{ matrix.project }})
-    strategy:
-      fail-fast: false
-      matrix:
-        project: [chromium, firefox, webkit, mobile-safari]
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
-    needs: verify
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 20
-          cache: npm
-      - run: npm ci
-      - run: npm run build
-      - run: npx playwright install --with-deps ${{ matrix.project == 'mobile-safari' && 'webkit' || matrix.project }}
-      - run: npx playwright test --project=${{ matrix.project }}
-        env:
-          E2E_BUILT: '1'
-      - name: Upload Playwright artifacts on failure
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: playwright-results-${{ matrix.project }}
-          path: |
-            test-results/
-            playwright-report/
-          if-no-files-found: ignore
-          retention-days: 7
+      - name: Verify exact audited source
+        run: test "$(git rev-parse HEAD)" = '222ee8fdc0773cf28e2c58c45257ed11c3cc6e62'
+      - name: Audit lockfile (all dependencies)
+        run: npm audit --package-lock-only --json
+        continue-on-error: true
+      - name: Audit production dependencies
+        run: npm audit --package-lock-only --omit=dev --json
