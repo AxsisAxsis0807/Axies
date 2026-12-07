@@ -55,7 +55,7 @@ it('accepts semantic keyboard activation exactly once and keeps live correct cou
     act(() => { vi.advanceTimersByTime(500); });
     const label = screen.getByTestId('choice-stimulus').getAttribute('aria-label')!;
     clock.now += 120;
-    fireEvent.click(screen.getByRole('button', { name: label, exact: true }), { detail: 0 });
+    fireEvent.click(screen.getByRole('button', { name: label }), { detail: 0 });
     expect(p.setHud).toHaveBeenLastCalledWith(expect.objectContaining({ scoreValue: String(trial + 1) }));
     clock.now += 350;
     act(() => { vi.advanceTimersByTime(350); });
