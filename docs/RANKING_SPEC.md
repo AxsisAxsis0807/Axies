@@ -53,7 +53,7 @@ All current bands are **provisional calibration values** (`rankProvisional: true
 Leaderboards and personal-best comparisons are per **bucket**, keyed by:
 
 ```
-gameId | inputMethod | difficulty | durationSec | rulesVersion
+gameId | inputMethod | difficulty | durationSec | rulesVersion | canonical settings
 ```
 
 Why each dimension exists:
@@ -72,9 +72,9 @@ Time period (`daily`, `weekly`, `monthly`, `all`) is a **view filter**, not part
 The Leaderboards page:
 
 1. filters records by game, input, difficulty, duration, rules version and period;
-2. groups the remaining records by `input|difficulty|duration|rulesVersion`;
+2. groups the remaining records by `input|difficulty|duration|rulesVersion|canonical settings`;
 3. keeps the best record per group;
-4. sorts by the game's direction.
+4. orders independent buckets by their keys rather than comparing scores across buckets.
 
 Because there is one local user, the local table shows at most one row per bucket (the user's best). It is a bucket explorer and personal-best view, not a populated competitive ladder.
 

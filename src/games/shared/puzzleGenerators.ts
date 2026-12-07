@@ -30,7 +30,7 @@ export function makeMatchPuzzle(): MatchPuzzle {
   const original = shapeSignature(target);
   for (const [index, spec] of target.entries()) {
     const alternatives: ShapeSpec[] = [
-      ...KINDS.filter(kind => kind !== spec.kind).map(kind => ({ ...spec, kind, rotation: visibleRotations(kind)[0]! })),
+      ...KINDS.filter(kind => kind !== spec.kind && !(['square', 'diamond'].includes(kind) && ['square', 'diamond'].includes(spec.kind))).map(kind => ({ ...spec, kind, rotation: visibleRotations(kind)[0]! })),
       ...SHAPE_COLORS.filter(color => color !== spec.color).map(color => ({ ...spec, color })),
       ...visibleRotations(spec.kind).filter(rotation => rotation !== spec.rotation).map(rotation => ({ ...spec, rotation })),
     ];

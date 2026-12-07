@@ -161,11 +161,22 @@ describe('rhythm rule revisions', () => {
 });
 
 describe('CPM revisions', () => {
-  it.each([['choice', '1.2.0'], ['route', '1.2.0'], ['shape', '1.2.0'], ['command', '1.3.0'], ['search', '1.3.0']])('isolates %s historic scoring', (gameId, version) => {
+  it.each([['choice', '1.2.0'], ['route', '1.3.0'], ['shape', '1.3.0'], ['command', '1.3.0'], ['search', '1.4.0']])('isolates %s historic scoring', (gameId, version) => {
     const game = GAME_CATALOG.find(item => item.id === gameId)!;
     expect(game.rulesVersion).toBe(version);
     const old = record({ gameId, unit: 'cpm', lowerIsBetter: false, rulesVersion: '1.1.0', score: 900 });
     const next = { ...old, id: 'charged-time', rulesVersion: version, score: 60 };
+    expect(currentBucketBests(game, [old, next])).toEqual([next]);
+    expect(bestInBucket([old], recordBucket(next), false)).toBeUndefined();
+  });
+});
+
+describe('puzzle generation revisions', () => {
+  it.each([['route', '1.2.0'], ['shape', '1.2.0'], ['search', '1.3.0']])('separates %s ambiguous-puzzle history', (gameId, oldVersion) => {
+    const game = GAME_CATALOG.find(item => item.id === gameId)!;
+    const old = record({ gameId, unit: 'cpm', lowerIsBetter: false, rulesVersion: oldVersion, score: 90 });
+    const next = { ...old, id: 'unambiguous', rulesVersion: game.rulesVersion, score: 60 };
+    expect(game.rulesVersion).not.toBe(oldVersion);
     expect(currentBucketBests(game, [old, next])).toEqual([next]);
     expect(bestInBucket([old], recordBucket(next), false)).toBeUndefined();
   });
