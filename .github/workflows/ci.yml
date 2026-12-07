@@ -12,13 +12,14 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: 20
       - run: npm ci
       - name: Verify diagnostic-only changes
         run: |
-          git diff --name-only HEAD^ HEAD
-          test "$(git rev-parse HEAD^)" = '222ee8fdc0773cf28e2c58c45257ed11c3cc6e62'
+          git merge-base --is-ancestor '222ee8fdc0773cf28e2c58c45257ed11c3cc6e62' HEAD
+          test "$(git diff --name-only '222ee8fdc0773cf28e2c58c45257ed11c3cc6e62' HEAD)" = "$(printf '%s\n' '.github/workflows/ci.yml' 'src/tests/rootCauses022.test.tsx')"
       - name: Run diagnostic witnesses
         run: npx vitest run src/tests/rootCauses022.test.tsx --reporter=verbose
