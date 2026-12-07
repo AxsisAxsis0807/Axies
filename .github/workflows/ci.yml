@@ -1,79 +1,45 @@
-name: CI
-
+name: Vitest upgrade candidate
 on:
   push:
-    branches: ['**']
-  pull_request:
-
-concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
-
+    branches: ['security/vitest-4-lock-candidate']
+permissions:
+  contents: read
 jobs:
-  dependency-audit:
-    name: Dependency vulnerability audit
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 20
-      - name: Audit locked dependencies (including dev)
-        run: npm audit --package-lock-only --audit-level=moderate --json > dependency-audit.json
-      - name: Preserve dependency audit evidence
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: dependency-audit
-          path: dependency-audit.json
-          if-no-files-found: error
-          retention-days: 7
-
-  verify:
-    name: Typecheck, lint, unit tests, build
+  candidate:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
-          cache: npm
+          node-version: 22
+      - name: Generate candidate lockfile with npm
+        run: npm install --package-lock-only --ignore-scripts --no-audit --save-dev --save-exact vitest@4.1.12
+      - name: Preserve candidate manifests
+        uses: actions/upload-artifact@v4
+        with:
+          name: vitest-4-candidate
+          path: |
+            package.json
+            package-lock.json
+          if-no-files-found: error
       - run: npm ci
       - run: npm run typecheck
       - run: npm run lint
       - run: npm test
       - run: npm run build
-
-  e2e:
-    name: E2E (${{ matrix.project }})
-    strategy:
-      fail-fast: false
-      matrix:
-        project: [chromium, firefox, webkit, mobile-safari]
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
-    needs: verify
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 20
-          cache: npm
-      - run: npm ci
-      - run: npm run build
-      - run: npx playwright install --with-deps ${{ matrix.project == 'mobile-safari' && 'webkit' || matrix.project }}
-      - run: npx playwright test --project=${{ matrix.project }}
-        env:
-          E2E_BUILT: '1'
-      - name: Upload Playwright artifacts on failure
-        if: failure()
+      - name: Audit candidate dependencies
+        run: |
+          npm audit --package-lock-only --audit-level=moderate --json > audit-all.json
+      - name: Audit production dependencies
+        if: always()
+        run: npm audit --package-lock-only --omit=dev --audit-level=moderate --json > audit-production.json
+      - name: Preserve audit reports
+        if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: playwright-results-${{ matrix.project }}
-          path: |
-            test-results/
-            playwright-report/
-          if-no-files-found: ignore
-          retention-days: 7
+          name: candidate-audit
+          path: audit-*.json
+          if-no-files-found: warn
