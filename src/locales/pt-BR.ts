@@ -426,6 +426,8 @@ export const ptBR = {
   "profile.storageAvailable": "Disponível",
   "profile.storageUnavailable": "Indisponível; resultados apenas nesta sessão",
   "profile.recordsCount": "{count} registros salvos",
+  'profile.journalRecover': "Recuperar importação bloqueada",
+  'profile.journalRecoveryBody': "Arquiva o registro original e remove apenas a transação bloqueada. Os dados salvos e o backup são mantidos. Edições não salvas são descartadas. Exporte o registro antes, se necessário.",
   "profile.exportData": "Exportar JSON",
   "profile.importData": "Importar JSON",
   "profile.importHint": "A importação valida o arquivo e mantém um backup dos dados atuais.",

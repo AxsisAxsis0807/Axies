@@ -426,6 +426,8 @@ export const es = {
   "profile.storageAvailable": "Disponible",
   "profile.storageUnavailable": "No disponible; los resultados solo duran la sesión",
   "profile.recordsCount": "{count} registros guardados",
+  'profile.journalRecover': "Recuperar importación bloqueada",
+  'profile.journalRecoveryBody': "Se archiva el registro original y se elimina solo la transacción bloqueada. Los datos guardados y la copia se conservan. Se descartan cambios sin guardar. Exporta el registro primero si es necesario.",
   "profile.exportData": "Exportar JSON",
   "profile.importData": "Importar JSON",
   "profile.importHint": "La importación valida el archivo y conserva una copia de seguridad de los datos actuales.",

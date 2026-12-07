@@ -426,6 +426,8 @@ export const zhHans = {
   "profile.storageAvailable": "可用",
   "profile.storageUnavailable": "不可用，结果仅在当前会话显示",
   "profile.recordsCount": "已保存 {count} 条记录",
+  'profile.journalRecover': "恢复被阻塞的导入",
+  'profile.journalRecoveryBody': "归档原始导入日志，仅清除被阻塞的事务。已保存记录和备份保持不变。未保存的编辑将丢弃。如有需要，请先导出原始日志。",
   "profile.exportData": "导出 JSON",
   "profile.importData": "导入 JSON",
   "profile.importHint": "导入时验证文件并保留当前数据的备份。",

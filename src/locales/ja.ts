@@ -364,6 +364,8 @@ export const ja: Record<MessageKey, string> = {
   'profile.storageAvailable': '利用可能',
   'profile.storageUnavailable': '利用不可 — このセッション内のみ',
   'profile.recordsCount': '{count} 件の記録',
+  'profile.journalRecover': "停止したインポートを復旧",
+  'profile.journalRecoveryBody': "元のインポート処理記録を保管し、停止した処理だけを解除します。保存済みの記録とバックアップは変更しません。未保存の編集は破棄されます。必要なら先に元の処理記録をエクスポートしてください。",
   'profile.exportData': 'JSONをエクスポート',
   'profile.importData': 'JSONをインポート',
   'profile.importHint': 'インポート時はファイルを検証し、現在のデータをバックアップします。',

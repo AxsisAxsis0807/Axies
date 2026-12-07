@@ -426,6 +426,8 @@ export const ko = {
   "profile.storageAvailable": "사용 가능",
   "profile.storageUnavailable": "사용 불가, 결과는 현재 세션에만 표시됨",
   "profile.recordsCount": "기록 {count}개 저장됨",
+  'profile.journalRecover': "중단된 가져오기 복구",
+  'profile.journalRecoveryBody': "원본 가져오기 기록을 보관하고 중단된 작업만 해제합니다. 저장된 기록과 백업은 유지됩니다. 저장하지 않은 편집은 사라집니다. 필요하면 먼저 원본 기록을 내보내세요.",
   "profile.exportData": "JSON 내보내기",
   "profile.importData": "JSON 가져오기",
   "profile.importHint": "가져오기 시 파일을 검증하고 현재 데이터의 백업을 보관합니다.",

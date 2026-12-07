@@ -370,6 +370,8 @@ export const en = {
   'profile.storageAvailable': 'Available',
   'profile.storageUnavailable': 'Unavailable — results are session-only',
   'profile.recordsCount': '{count} records stored',
+  'profile.journalRecover': "Recover blocked import",
+  'profile.journalRecoveryBody': "Archive the original import journal and remove only the blocked transaction. Saved records and backup remain unchanged. Unsaved edits are discarded. Export the original journal first if needed.",
   'profile.exportData': 'Export JSON',
   'profile.importData': 'Import JSON',
   'profile.importHint': 'Import validates the file and keeps a backup of the current data.',

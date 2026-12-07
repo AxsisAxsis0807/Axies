@@ -64,3 +64,23 @@ test('profile save acknowledges durable writes and rejects a stale tab without a
     expect(await other.evaluate(() => JSON.parse(localStorage.getItem('axies.state.v1') ?? '{}').profile?.displayName)).toBe('First profile');
   } finally { await other.close(); }
 });
+
+test('blocked import journal recovery archives bytes and re-enables saving', async ({ page }) => {
+  await page.goto('/settings');
+  await page.locator('#settings-language').selectOption('en');
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('axies.state.v1') ?? '{}').settings?.language)).toBe('en');
+  const primary = await page.evaluate(() => {
+    localStorage.setItem('axies.state.import.pending', '{broken journal');
+    return localStorage.getItem('axies.state.v1');
+  });
+  await page.goto('/profile');
+  await expect(page.getByText('Unavailable — results are session-only', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Recover blocked import', exact: true }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Recover blocked import', exact: true }).click();
+  expect(await page.evaluate(() => localStorage.getItem('axies.state.v1'))).toBe(primary);
+  expect(await page.evaluate(() => localStorage.getItem('axies.state.import.pending'))).toBeNull();
+  expect(await page.evaluate(() => localStorage.getItem('axies.state.import.recovery.raw'))).toBe('{broken journal');
+  await page.locator('#profile-name').fill('Recovered profile');
+  await page.getByRole('button', { name: 'Save name', exact: true }).click();
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('axies.state.v1') ?? '{}').profile?.displayName)).toBe('Recovered profile');
+});

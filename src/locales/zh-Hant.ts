@@ -426,6 +426,8 @@ export const zhHant = {
   "profile.storageAvailable": "可用",
   "profile.storageUnavailable": "無法使用，結果僅在目前工作階段顯示",
   "profile.recordsCount": "已儲存 {count} 筆紀錄",
+  'profile.journalRecover': "復原被阻塞的匯入",
+  'profile.journalRecoveryBody': "封存原始匯入日誌，只清除被阻塞的交易。已儲存記錄與備份保持不變。未儲存的編輯將捨棄。如有需要，請先匯出原始日誌。",
   "profile.exportData": "匯出 JSON",
   "profile.importData": "匯入 JSON",
   "profile.importHint": "匯入時驗證檔案並保留目前資料的備份。",

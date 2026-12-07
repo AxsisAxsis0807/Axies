@@ -426,6 +426,8 @@ export const vi = {
   "profile.storageAvailable": "Khả dụng",
   "profile.storageUnavailable": "Không khả dụng; kết quả chỉ giữ trong phiên",
   "profile.recordsCount": "{count} bản ghi đã lưu",
+  'profile.journalRecover': "Khôi phục nhập dữ liệu bị chặn",
+  'profile.journalRecoveryBody': "Lưu trữ nhật ký gốc và chỉ xóa giao dịch bị chặn. Dữ liệu đã lưu và bản sao lưu không thay đổi. Các chỉnh sửa chưa lưu sẽ bị bỏ. Hãy xuất nhật ký trước nếu cần.",
   "profile.exportData": "Xuất JSON",
   "profile.importData": "Nhập JSON",
   "profile.importHint": "Việc nhập xác thực tệp và giữ bản sao lưu dữ liệu hiện tại.",

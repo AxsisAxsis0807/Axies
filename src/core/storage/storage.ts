@@ -6,6 +6,7 @@ export const STORAGE_KEY = 'axies.state.v1';
 export const BACKUP_KEY = 'axies.state.backup';
 export const RECOVERY_KEY = 'axies.state.recovery.raw';
 export const IMPORT_JOURNAL_KEY = 'axies.state.import.pending';
+export const JOURNAL_ARCHIVE_KEY = 'axies.state.import.recovery.raw';
 
 export type StorageFailure = 'unavailable' | 'quota' | 'parse' | 'conflict' | 'unknown';
 
@@ -51,9 +52,10 @@ export function loadState(): LoadResult {
   if (!storage) return { state: empty, storageOk: false, recoveredFromBackup: false, recoveryRequired: false };
   try {
     const raw = storage.getItem(STORAGE_KEY);
-    if (raw === null) return { state: empty, storageOk: isStorageAvailable(), recoveredFromBackup: false, recoveryRequired: false, primaryRaw: raw };
+    const journalBlocked = blockedJournalRaw(storage, raw) !== null;
+    if (raw === null) return { state: empty, storageOk: !journalBlocked && isStorageAvailable(), recoveredFromBackup: false, recoveryRequired: journalBlocked, primaryRaw: raw };
     const valid = parseImport(raw);
-    if (valid) return { state: valid, storageOk: isStorageAvailable(), recoveredFromBackup: false, recoveryRequired: false, primaryRaw: raw };
+    if (valid) return { state: valid, storageOk: !journalBlocked && isStorageAvailable(), recoveredFromBackup: false, recoveryRequired: journalBlocked, primaryRaw: raw };
     const backup = readBackup();
     if (backup) return { state: backup, storageOk: false, recoveredFromBackup: true, recoveryRequired: true, primaryRaw: raw };
     // Keep the original bytes untouched, even for future schema versions.
@@ -146,6 +148,51 @@ function readImportJournal(storage: Storage): ImportJournal | null {
   return value as ImportJournal;
 }
 
+/** Read-only detection; a journal that cannot be reconciled must block writes. */
+function blockedJournalRaw(storage: Storage, primary: string | null): string | null {
+  const raw = storage.getItem(IMPORT_JOURNAL_KEY);
+  if (raw === null) return null;
+  try {
+    const pending = readImportJournal(storage);
+    return pending && (primary === pending.before || primary === pending.after) ? null : raw;
+  } catch { return raw; }
+}
+
+export function getBlockedJournalRaw(): string | null {
+  const storage = readStorage();
+  if (!storage) return null;
+  try { return blockedJournalRaw(storage, storage.getItem(STORAGE_KEY)); }
+  catch { return null; }
+}
+
+export function getJournalRecoveryRaw(): string | null {
+  const storage = readStorage();
+  if (!storage) return null;
+  try { return blockedJournalRaw(storage, storage.getItem(STORAGE_KEY)) ?? storage.getItem(JOURNAL_ARCHIVE_KEY); }
+  catch { return null; }
+}
+
+/** Explicit recovery: archive exact bytes before clearing only the blocked journal.
+ * Never overwrite an existing different archive, primary or backup.
+ * Expected values detect stale dialogs; localStorage is not a cross-tab atomic lock.
+ */
+export function archiveBlockedJournal(expectedPrimary: string | null, expectedJournal: string): boolean {
+  const storage = readStorage();
+  if (!storage) return false;
+  try {
+    if (storage.getItem(STORAGE_KEY) !== expectedPrimary || blockedJournalRaw(storage, expectedPrimary) !== expectedJournal) return false;
+    const archive = storage.getItem(JOURNAL_ARCHIVE_KEY);
+    if (archive !== null && archive !== expectedJournal) return false;
+    if (archive === null) storage.setItem(JOURNAL_ARCHIVE_KEY, expectedJournal);
+    if (storage.getItem(JOURNAL_ARCHIVE_KEY) !== expectedJournal ||
+        storage.getItem(STORAGE_KEY) !== expectedPrimary ||
+        storage.getItem(IMPORT_JOURNAL_KEY) !== expectedJournal) return false;
+    storage.removeItem(IMPORT_JOURNAL_KEY);
+    return storage.getItem(IMPORT_JOURNAL_KEY) === null &&
+      storage.getItem(JOURNAL_ARCHIVE_KEY) === expectedJournal;
+  } catch { return false; }
+}
+
 /** The old backup stays untouched until the new primary is verifiably committed. */
 function settleImportJournal(storage: Storage, primary: string | null): boolean {
   try {
@@ -233,7 +280,8 @@ export function removeStoredState(expectedRaw?: string | null): boolean {
     storage.removeItem(BACKUP_KEY);
     storage.removeItem(RECOVERY_KEY);
     storage.removeItem(IMPORT_JOURNAL_KEY);
-    if (storage.getItem(BACKUP_KEY) !== null || storage.getItem(RECOVERY_KEY) !== null || storage.getItem(IMPORT_JOURNAL_KEY) !== null) return false;
+    storage.removeItem(JOURNAL_ARCHIVE_KEY);
+    if (storage.getItem(JOURNAL_ARCHIVE_KEY) !== null || storage.getItem(BACKUP_KEY) !== null || storage.getItem(RECOVERY_KEY) !== null || storage.getItem(IMPORT_JOURNAL_KEY) !== null) return false;
     storage.removeItem(STORAGE_KEY);
     return storage.getItem(STORAGE_KEY) === null;
   } catch { return false; }
@@ -290,8 +338,16 @@ export function parseImport(text: string): AppState | null {
   }
 }
 
-export function downloadExport(state: AppState): void {
-  downloadText(JSON.stringify(buildExport(state), null, 2), 'axies-backup');
+export function downloadExport(state: AppState): boolean {
+  try { downloadText(JSON.stringify(buildExport(state), null, 2), 'axies-backup'); return true; }
+  catch { return false; }
+}
+
+export function downloadJournalRecovery(): boolean {
+  const raw = getJournalRecoveryRaw();
+  if (raw === null) return false;
+  try { downloadText(raw, 'axies-journal-original'); return true; }
+  catch { return false; }
 }
 
 /** A standalone, importable backup containing exactly one run, not the full profile. */
@@ -307,8 +363,8 @@ export function downloadRunExport(record: ScoreRecord): boolean {
 export function downloadRecovery(): boolean {
   const raw = getRecoveryRaw();
   if (raw === null) return false;
-  downloadText(raw, 'axies-recovery-original');
-  return true;
+  try { downloadText(raw, 'axies-recovery-original'); return true; }
+  catch { return false; }
 }
 
 function downloadText(text: string, prefix: string): void {
@@ -318,8 +374,11 @@ function downloadText(text: string, prefix: string): void {
   const stamp = new Date().toISOString().slice(0, 10);
   anchor.href = url;
   anchor.download = `${prefix}-${stamp}.json`;
-  document.body.appendChild(anchor);
-  anchor.click();
-  anchor.remove();
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  try {
+    document.body.appendChild(anchor);
+    anchor.click();
+  } finally {
+    anchor.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
 }

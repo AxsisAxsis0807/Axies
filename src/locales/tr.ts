@@ -426,6 +426,8 @@ export const tr = {
   "profile.storageAvailable": "Kullanılabilir",
   "profile.storageUnavailable": "Kullanılamıyor; sonuçlar yalnızca oturum boyunca",
   "profile.recordsCount": "{count} kayıt saklandı",
+  'profile.journalRecover': "Engellenen içe aktarmayı kurtar",
+  'profile.journalRecoveryBody': "Orijinal içe aktarma günlüğü arşivlenir ve yalnızca engellenen işlem kaldırılır. Kayıtlar ve yedek korunur. Kaydedilmemiş değişiklikler atılır. Gerekirse önce günlüğü dışa aktar.",
   "profile.exportData": "JSON dışa aktar",
   "profile.importData": "JSON içe aktar",
   "profile.importHint": "İçe aktarma dosyayı doğrular ve mevcut verilerin yedeğini tutar.",

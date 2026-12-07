@@ -426,6 +426,8 @@ export const ar = {
   "profile.storageAvailable": "متاح",
   "profile.storageUnavailable": "غير متاح؛ النتائج لهذه الجلسة فقط",
   "profile.recordsCount": "السجلات المحفوظة: {count}",
+  'profile.journalRecover': "استعادة الاستيراد المتوقف",
+  'profile.journalRecoveryBody': "يُؤرشف سجل الاستيراد الأصلي وتُزال العملية المتوقفة فقط. تبقى البيانات المحفوظة والنسخة الاحتياطية دون تغيير. تُلغى التعديلات غير المحفوظة. صدّر السجل أولًا عند الحاجة.",
   "profile.exportData": "تصدير JSON",
   "profile.importData": "استيراد JSON",
   "profile.importHint": "يتحقق الاستيراد من الملف ويحتفظ بنسخة احتياطية من البيانات الحالية.",

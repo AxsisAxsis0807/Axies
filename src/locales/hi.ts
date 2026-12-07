@@ -426,6 +426,8 @@ export const hi = {
   "profile.storageAvailable": "उपलब्ध",
   "profile.storageUnavailable": "अनुपलब्ध; परिणाम केवल सत्र तक",
   "profile.recordsCount": "{count} सहेजे गए रिकॉर्ड",
+  'profile.journalRecover': "रुका हुआ आयात पुनर्प्राप्त करें",
+  'profile.journalRecoveryBody': "मूल आयात जर्नल संग्रहित होगा और केवल रुका हुआ लेनदेन हटेगा। सहेजे गए रिकॉर्ड और बैकअप नहीं बदलेंगे। बिना सहेजे बदलाव हट जाएँगे। ज़रूरत हो तो पहले जर्नल निर्यात करें।",
   "profile.exportData": "JSON निर्यात करें",
   "profile.importData": "JSON आयात करें",
   "profile.importHint": "आयात फ़ाइल की जाँच करता है और वर्तमान डेटा का बैकअप रखता है।",

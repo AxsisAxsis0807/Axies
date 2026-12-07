@@ -8,7 +8,7 @@ import {
   sanitizeSettings,
   sanitizeState,
 } from '@/core/storage/schema';
-import { buildExport, parseImport, writeBackup, BACKUP_KEY, readBackup, STORAGE_KEY, RECOVERY_KEY, loadState, persistState, replacePrimaryAfterRecovery, removeStoredState, getRecoveryRaw, replaceStateWithBackup, IMPORT_JOURNAL_KEY, saveRunRecord } from '@/core/storage/storage';
+import { buildExport, parseImport, writeBackup, BACKUP_KEY, readBackup, STORAGE_KEY, RECOVERY_KEY, loadState, persistState, replacePrimaryAfterRecovery, removeStoredState, getRecoveryRaw, replaceStateWithBackup, IMPORT_JOURNAL_KEY, JOURNAL_ARCHIVE_KEY, getBlockedJournalRaw, getJournalRecoveryRaw, archiveBlockedJournal, saveRunRecord } from '@/core/storage/storage';
 
 const validRecord = {
   id: 'r1',
@@ -289,5 +289,44 @@ describe('non-destructive run capacity', () => {
     expect(persistState(newer, raw).ok).toBe(true);
     expect(saveRunRecord(state, sanitizeRecord(validRecord)!, raw)).toEqual({ status: 'failed' });
     expect(loadState().state).toEqual(newer);
+  });
+});
+
+describe('explicit blocked journal recovery', () => {
+  it('reports a valid primary as read-only and preserves original journal bytes before unblocking', () => {
+    const state = createInitialState(100);
+    const primary = JSON.stringify(state);
+    const backup = JSON.stringify(createInitialState(50));
+    const journal = '{broken journal';
+    localStorage.setItem(STORAGE_KEY, primary);
+    localStorage.setItem(BACKUP_KEY, backup);
+    localStorage.setItem(IMPORT_JOURNAL_KEY, journal);
+    expect(loadState()).toMatchObject({ state, storageOk: false, recoveryRequired: true });
+    expect(getBlockedJournalRaw()).toBe(journal);
+    expect(persistState(state, primary).ok).toBe(false);
+    expect(archiveBlockedJournal(primary, journal)).toBe(true);
+    expect(localStorage.getItem(STORAGE_KEY)).toBe(primary);
+    expect(localStorage.getItem(BACKUP_KEY)).toBe(backup);
+    expect(localStorage.getItem(IMPORT_JOURNAL_KEY)).toBeNull();
+    expect(getJournalRecoveryRaw()).toBe(journal);
+    expect(persistState({ ...state, updatedAt: 200 }, primary).ok).toBe(true);
+  });
+  it('refuses stale dialog or a different archive without discarding anything', () => {
+    localStorage.setItem(IMPORT_JOURNAL_KEY, '{broken');
+    expect(archiveBlockedJournal(null, '{old')).toBe(false);
+    localStorage.setItem(JOURNAL_ARCHIVE_KEY, 'earlier recovery');
+    expect(archiveBlockedJournal(null, '{broken')).toBe(false);
+    expect(localStorage.getItem(IMPORT_JOURNAL_KEY)).toBe('{broken');
+    expect(localStorage.getItem(JOURNAL_ARCHIVE_KEY)).toBe('earlier recovery');
+  });
+  it('refuses to clear the pending journal if archiving fails', () => {
+    localStorage.setItem(IMPORT_JOURNAL_KEY, '{broken');
+    const original = Storage.prototype.setItem;
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (this: Storage, key: string, value: string) {
+      if (key === JOURNAL_ARCHIVE_KEY) throw new DOMException('Quota', 'QuotaExceededError');
+      return original.call(this, key, value);
+    });
+    expect(archiveBlockedJournal(null, '{broken')).toBe(false);
+    expect(localStorage.getItem(IMPORT_JOURNAL_KEY)).toBe('{broken');
   });
 });

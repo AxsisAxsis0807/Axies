@@ -18,6 +18,10 @@ import {
 import {
   downloadExport,
   downloadRecovery,
+  downloadJournalRecovery,
+  getBlockedJournalRaw,
+  getJournalRecoveryRaw,
+  archiveBlockedJournal,
   getRecoveryRaw,
   replaceStateWithBackup,
   loadState,
@@ -44,7 +48,11 @@ interface AppDataValue {
   saveProfile: (profile: Profile) => boolean;
   addRecord: (record: ScoreRecord) => RunSaveStatus;
   toggleFavorite: (gameId: string) => boolean;
-  exportData: () => void;
+  exportData: () => boolean;
+  blockedJournal: string | null;
+  journalRecoveryAvailable: boolean;
+  exportJournalRecovery: () => boolean;
+  recoverJournal: (expectedJournal: string) => boolean;
   importData: (text: string) => boolean;
   restoreBackup: () => boolean;
   recoveryAvailable: boolean;
@@ -63,6 +71,12 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
   const lastPersisted = useRef(state);
   const primaryRaw = useRef(initial.primaryRaw);
   const [recoveryAvailable, setRecoveryAvailable] = useState(() => getRecoveryRaw() !== null);
+  const [blockedJournal, setBlockedJournal] = useState(getBlockedJournalRaw);
+  const [journalRecoveryAvailable, setJournalRecoveryAvailable] = useState(() => getJournalRecoveryRaw() !== null);
+  const refreshJournal = useCallback(() => {
+    setBlockedJournal(getBlockedJournalRaw());
+    setJournalRecoveryAvailable(getJournalRecoveryRaw() !== null);
+  }, []);
 
   // Persist after any change. Failures are surfaced through `storageOk`.
   useEffect(() => {
@@ -72,7 +86,8 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
     if (result.ok && result.raw !== undefined) { lastPersisted.current = state; primaryRaw.current = result.raw; }
     setStorageOk(result.ok);
     if (result.reason === 'parse') setRecoveryAvailable(getRecoveryRaw() !== null);
-  }, [state]);
+    refreshJournal();
+  }, [state, refreshJournal]);
 
   // Apply theme, motion and focus-ring preferences to the document.
   useEffect(() => {
@@ -191,9 +206,24 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
     return added;
   }, []);
 
-  const exportData = useCallback(() => {
-    downloadExport(state);
-  }, [state]);
+  const exportData = useCallback(() => downloadExport(state), [state]);
+
+  const recoverJournal = useCallback((expectedJournal: string) => {
+    if (primaryRaw.current === undefined || !archiveBlockedJournal(primaryRaw.current, expectedJournal)) {
+      refreshJournal();
+      setStorageOk(false);
+      return false;
+    }
+    const loaded = loadState();
+    primaryRaw.current = loaded.primaryRaw;
+    lastPersisted.current = loaded.state;
+    setState(loaded.state);
+    setStorageOk(loaded.storageOk);
+    setBackupAvailable(readBackup() !== null);
+    setRecoveryAvailable(getRecoveryRaw() !== null);
+    refreshJournal();
+    return true;
+  }, [refreshJournal]);
 
   const importData = useCallback((text: string) => {
     const next = parseImport(text);
@@ -239,9 +269,10 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
     setState(empty);
     setBackupAvailable(false);
     setRecoveryAvailable(false);
+    refreshJournal();
     setStorageOk(true);
     return true;
-  }, []);
+  }, [refreshJournal]);
 
   const value = useMemo<AppDataValue>(
     () => ({
@@ -264,6 +295,10 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
       restoreBackup,
       recoveryAvailable,
       exportRecovery: downloadRecovery,
+      blockedJournal,
+      journalRecoveryAvailable,
+      exportJournalRecovery: downloadJournalRecovery,
+      recoverJournal,
       clearAll,
     }),
     [
@@ -281,6 +316,9 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
       importData,
       restoreBackup,
       recoveryAvailable,
+      blockedJournal,
+      journalRecoveryAvailable,
+      recoverJournal,
       clearAll,
     ],
   );

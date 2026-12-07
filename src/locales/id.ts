@@ -426,6 +426,8 @@ export const id = {
   "profile.storageAvailable": "Tersedia",
   "profile.storageUnavailable": "Tidak tersedia; hasil hanya untuk sesi ini",
   "profile.recordsCount": "{count} catatan tersimpan",
+  'profile.journalRecover': "Pulihkan impor yang terblokir",
+  'profile.journalRecoveryBody': "Arsipkan jurnal asli dan hapus hanya transaksi yang terblokir. Data tersimpan dan cadangan tetap utuh. Perubahan yang belum disimpan dibuang. Ekspor jurnal terlebih dahulu jika perlu.",
   "profile.exportData": "Ekspor JSON",
   "profile.importData": "Impor JSON",
   "profile.importHint": "Impor memvalidasi file dan menyimpan cadangan data saat ini.",

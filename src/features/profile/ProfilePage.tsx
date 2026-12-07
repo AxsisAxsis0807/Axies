@@ -30,11 +30,16 @@ export default function ProfilePage() {
     clearAll,
     recoveryAvailable,
     exportRecovery,
+    blockedJournal,
+    journalRecoveryAvailable,
+    exportJournalRecovery,
+    recoverJournal,
   } = useAppData();
   const { push } = useToast();
   const [name, setName] = useState(profile.displayName);
   const [avatar, setAvatar] = useState(profile.avatar);
   const [deleteOpen, setDeleteOpen] = useState(false);
+  const [journalToRecover, setJournalToRecover] = useState<string | null>(null);
   const [importing, setImporting] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
 
@@ -262,8 +267,7 @@ export default function ProfilePage() {
             <div className="mt-3 flex flex-wrap gap-2">
               <Button
                 onClick={() => {
-                  exportData();
-                  push(t('profile.exportSuccess'));
+                  if (exportData()) push(t('profile.exportSuccess')); else push(t('toast.storageError'));
                 }}
               >
                 <Download size={15} aria-hidden="true" />
@@ -287,6 +291,15 @@ export default function ProfilePage() {
                   {t('profile.exportData')} · axies-recovery-original.json
                 </Button>
               ) : null}
+              {journalRecoveryAvailable ? (
+                <Button onClick={() => { if (exportJournalRecovery()) push(t('profile.exportSuccess')); else push(t('toast.storageError')); }}>
+                  <Download size={15} aria-hidden="true" />
+                  {t('profile.exportData')} · axies-journal-original.json
+                </Button>
+              ) : null}
+              {blockedJournal !== null ? (
+                <Button onClick={() => setJournalToRecover(blockedJournal)}>{t('profile.journalRecover')}</Button>
+              ) : null}
               {backupAvailable ? (
                 <Button
                   onClick={() => {
@@ -305,6 +318,21 @@ export default function ProfilePage() {
         </div>
       </div>
 
+      <Modal
+        open={journalToRecover !== null}
+        onClose={() => setJournalToRecover(null)}
+        title={t('profile.journalRecover')}
+        description={t('profile.journalRecoveryBody')}
+        footer={<>
+          <Button onClick={() => setJournalToRecover(null)}>{t('common.cancel')}</Button>
+          <Button onClick={() => {
+            if (journalToRecover !== null && recoverJournal(journalToRecover)) {
+              setJournalToRecover(null);
+              push(t('common.saved'));
+            } else push(t('toast.storageError'));
+          }}>{t('profile.journalRecover')}</Button>
+        </>}
+      />
       <Modal
         open={deleteOpen}
         onClose={() => setDeleteOpen(false)}

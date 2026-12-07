@@ -426,6 +426,8 @@ export const ru = {
   "profile.storageAvailable": "Доступно",
   "profile.storageUnavailable": "Недоступно; результаты только на время сеанса",
   "profile.recordsCount": "Сохранено записей: {count}",
+  'profile.journalRecover': "Восстановить заблокированный импорт",
+  'profile.journalRecoveryBody': "Исходный журнал сохраняется в архиве, удаляется только заблокированная операция. Сохранённые данные и резервная копия не меняются. Несохранённые изменения будут потеряны. При необходимости сначала экспортируйте журнал.",
   "profile.exportData": "Экспорт JSON",
   "profile.importData": "Импорт JSON",
   "profile.importHint": "При импорте файл проверяется, а текущие данные резервируются.",
