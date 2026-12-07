@@ -152,10 +152,10 @@ test('Visual Memory completes six rounds from observed flashes without duplicate
 
 test('Beat Accuracy completes a no-input run with all beats missed', async ({ page }) => {
   await begin(page, 'beat-accuracy');
-  await result(page, 'beat', { validTrials: 0, invalidTrials: 16, inputMethod: 'unknown', score: 1000 });
+  await result(page, 'beat', { validTrials: 0, invalidTrials: 16, inputMethod: 'unknown', score: 1000, rulesVersion: '1.2.0' });
 });
 
 test('4-Key Accuracy completes a no-input run and records all missed notes', async ({ page }) => {
   await begin(page, 'four-key-accuracy');
-  await result(page, 'fourkey', { validTrials: 0, invalidTrials: 24, inputMethod: 'unknown', score: 0 });
+  await result(page, 'fourkey', { validTrials: 0, invalidTrials: 24, inputMethod: 'unknown', score: 0, rulesVersion: '1.2.0' });
 });

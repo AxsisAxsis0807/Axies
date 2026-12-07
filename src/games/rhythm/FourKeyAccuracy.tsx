@@ -34,8 +34,9 @@ function buildChart(bpm: number, chords: boolean, startAt: number): ChartNote[] 
     const lane = Math.floor(Math.random() * 4);
     notes.push({ id: `n${index}`, time, lane, hit: false, missed: false });
     if (chords && index % 4 === 3) {
-      let second = Math.floor(Math.random() * 4);
-      while (second === lane) second = Math.floor(Math.random() * 4);
+      // Sample uniformly from the other three lanes without a retry loop.
+      const offset = Math.floor(Math.random() * 3);
+      const second = offset >= lane ? offset + 1 : offset;
       notes.push({ id: `n${index}b`, time, lane: second, hit: false, missed: false });
     }
   }
@@ -52,7 +53,6 @@ export default function FourKeyAccuracy({ settings, finish, setHud, sound, t }: 
   const noteEls = useRef(new Map<string, HTMLDivElement>());
   const inputs = useRef(new Set<InputMethod>());
   const hitsRef = useRef(0);
-  const missedRef = useRef(0);
   const wrongPressesRef = useRef(0);
   const finishedRef = useRef(false);
   const [hits, setHits] = useState(0);
@@ -66,18 +66,21 @@ export default function FourKeyAccuracy({ settings, finish, setHud, sound, t }: 
   const complete = useCallback(() => {
     if (finishedRef.current) return;
     finishedRef.current = true;
-    const accuracy = totalNotes > 0 ? (hitsRef.current / totalNotes) * 100 : 0;
+    // At completion, every unhit note is a miss regardless of render-frame availability.
+    const missed = totalNotes - hitsRef.current;
+    const denominator = totalNotes + wrongPressesRef.current;
+    const accuracy = denominator > 0 ? (hitsRef.current / denominator) * 100 : 0;
     finish({
       score: roundTo(accuracy, 1),
       unit: '%',
       lowerIsBetter: false,
       inputMethod: inputs.current.size > 1 ? 'mixed' : ([...inputs.current][0] as RecordedInputMethod | undefined),
       validTrials: hitsRef.current,
-      invalidTrials: missedRef.current + wrongPressesRef.current,
+      invalidTrials: missed + wrongPressesRef.current,
       metrics: [
         { key: 'accuracy', labelKey: 'metric.accuracy', value: accuracy, unit: '%' },
         { key: 'hits', labelKey: 'game.fourkey.label', value: hitsRef.current, unit: 'count' },
-        { key: 'misses', labelKey: 'metric.misses', value: missedRef.current, unit: 'count' },
+        { key: 'misses', labelKey: 'metric.misses', value: missed, unit: 'count' },
         {
           key: 'wrong',
           labelKey: 'game.fourkey.wrongPresses',
@@ -100,7 +103,6 @@ export default function FourKeyAccuracy({ settings, finish, setHud, sound, t }: 
         element.style.transform = `translateY(${y.toFixed(1)}px)`;
         if (remaining < -HIT_WINDOW_MS && !note.hit && !note.missed) {
           note.missed = true;
-          missedRef.current += 1;
           element.style.opacity = '0';
         }
       }

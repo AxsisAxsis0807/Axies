@@ -84,6 +84,7 @@ export const GAME_CATALOG: GameDefinition[] = [
   {
     ...base,
     id: 'beat',
+    rulesVersion: '1.2.0',
     gameVersion: '1.0.1',
     slug: 'beat-accuracy',
     nameKey: 'game.beat.name',
@@ -164,6 +165,7 @@ export const GAME_CATALOG: GameDefinition[] = [
   {
     ...base,
     id: 'fourkey',
+    rulesVersion: '1.2.0',
     gameVersion: '1.0.1',
     slug: 'four-key-accuracy',
     nameKey: 'game.fourkey.name',

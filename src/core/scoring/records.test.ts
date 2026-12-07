@@ -148,3 +148,14 @@ describe('Visual Memory rule revision', () => {
     expect(old.score).toBe(24);
   });
 });
+
+describe('rhythm rule revisions', () => {
+  it.each(['beat', 'fourkey'])('separates old %s scores from corrected scores', (gameId) => {
+    const game = GAME_CATALOG.find(item => item.id === gameId)!;
+    expect(game.rulesVersion).toBe('1.2.0');
+    const old = record({ gameId, unit: game.score.unit, lowerIsBetter: game.score.direction === 'lower', rulesVersion: '1.1.0' });
+    const next = { ...old, id: 'corrected', rulesVersion: game.rulesVersion };
+    expect(currentBucketBests(game, [old, next])).toEqual([next]);
+    expect(bestInBucket([old], recordBucket(next), next.lowerIsBetter)).toBeUndefined();
+  });
+});

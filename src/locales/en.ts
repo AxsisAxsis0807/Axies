@@ -589,8 +589,7 @@ export const en = {
   'game.beat.tagline': 'Rhythm input precision',
   'game.beat.description':
     'Tap in time with a visual beat and measure your average timing error.',
-  'game.beat.rules':
-    'A marker sweeps across a bar and the centre line marks the beat. Press Space, click or tap when the marker reaches the centre. Notes outside the ±180 ms window count as misses. Your score is the mean absolute timing error in milliseconds; lower is better. Audio is not required for this test.',
+  "game.beat.rules": "Tap or press Space as the marker crosses the centre. A hit is within ±180 ms. Each missed beat or extra press adds 180 ms to the total error; divide by the number of beats. No hits score 1000 ms, and the score is capped at 1000 ms. Lower is better. Audio is optional.",
 
   'game.memory.name': 'Visual Memory',
   'game.memory.tagline': 'Pattern recall',
@@ -616,8 +615,7 @@ export const en = {
   'game.fourkey.tagline': 'Lane input accuracy',
   'game.fourkey.description':
     'Hit notes in four lanes with D, F, J and K. Optional two-note chords.',
-  'game.fourkey.rules':
-    'Notes fall down four lanes and are judged when they cross the line. Press the lane key (D, F, J, K by default) or tap the lane. A press within ±180 ms of the note is a hit; a wrong lane or missed note is a miss. In chord mode two lanes light up together. Your score is hit accuracy as a percentage; higher is better.',
+  "game.fourkey.rules": "Hit falling notes within ±180 ms using the lane keys (D, F, J, K by default) or touch. Chord mode has two simultaneous notes. Accuracy is hits divided by total notes plus stray presses, multiplied by 100. Misses and stray presses reduce accuracy.",
 
   'game.command.name': 'Command Input',
   'game.command.tagline': 'Motion command execution',

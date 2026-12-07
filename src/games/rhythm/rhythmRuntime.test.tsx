@@ -36,7 +36,7 @@ beforeEach(() => { time.now = 0; time.frame = undefined; vi.useFakeTimers(); });
 afterEach(() => { vi.useRealTimers(); });
 
 describe('Beat Accuracy runtime', () => {
-  it('counts inclusive timing boundaries, duplicate hits and elapsed beats without changing the score formula', () => {
+  it('counts inclusive boundaries, missed beats and duplicate penalties', () => {
     const p = props({ bpm: '120', rounds: '16' });
     render(<BeatAccuracy {...p} />);
     const marker = screen.getByTestId('beat-marker');
@@ -54,7 +54,7 @@ describe('Beat Accuracy runtime', () => {
     advance(10000);
     expect(p.finish).toHaveBeenCalledTimes(1);
     expect(p.finish).toHaveBeenCalledWith(expect.objectContaining({
-      score: 180, validTrials: 2, invalidTrials: 14, inputMethod: 'keyboard',
+      score: 191, validTrials: 2, invalidTrials: 15, inputMethod: 'keyboard',
     }));
     expect(p.sound.hit).toHaveBeenCalledTimes(2);
     expect(p.sound.miss).toHaveBeenCalledTimes(1);
@@ -107,11 +107,59 @@ describe('Four-Key Accuracy runtime', () => {
     press('KeyD', 2280); // inclusive +180ms on the next note
     advance(14000);
     expect(p.finish).toHaveBeenCalledWith(expect.objectContaining({
-      score: 8.3, validTrials: 2, invalidTrials: 24, inputMethod: 'keyboard',
+      score: 7.7, validTrials: 2, invalidTrials: 24, inputMethod: 'keyboard',
       metrics: expect.arrayContaining([
         expect.objectContaining({ key: 'misses', value: 22 }),
         expect.objectContaining({ key: 'wrong', value: 2 }),
       ]),
+    }));
+  });
+});
+
+describe('rhythm scoring anti-spam regression', () => {
+  it('does not award a top score for a single perfectly timed beat', () => {
+    const p = props({ bpm: '120', rounds: '16' });
+    render(<BeatAccuracy {...p} />);
+    press('Space', 1050);
+    advance(10000);
+    expect(p.finish).toHaveBeenCalledWith(expect.objectContaining({
+      score: 169, validTrials: 1, invalidTrials: 15,
+    }));
+  });
+  it('preserves a zero timing-error score for a complete clean run', () => {
+    const p = props({ bpm: '120', rounds: '16' });
+    render(<BeatAccuracy {...p} />);
+    for (let i = 0; i < 16; i++) press('Space', 1050 + i * 500);
+    advance(10000);
+    expect(p.finish).toHaveBeenCalledWith(expect.objectContaining({
+      score: 0, validTrials: 16, invalidTrials: 0,
+    }));
+  });
+  it('penalizes all-lane spamming even if every note is hit', () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0.1);
+    const p = props({ bpm: '120', mode: 'notes' });
+    render(<AppDataProvider><FourKeyAccuracy {...p} /></AppDataProvider>);
+    for (let i = 0; i < 24; i++) {
+      const now = 1600 + i * 500;
+      for (const code of ['KeyD', 'KeyF', 'KeyJ', 'KeyK']) press(code, now);
+    }
+    advance(14000);
+    expect(p.finish).toHaveBeenCalledWith(expect.objectContaining({
+      score: 25, validTrials: 24, invalidTrials: 72,
+    }));
+  });
+  it('generates chords even with a constant random source', () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0);
+    const p = props({ bpm: '120', mode: 'chords' });
+    render(<AppDataProvider><FourKeyAccuracy {...p} /></AppDataProvider>);
+    for (let i = 0; i < 24; i++) {
+      const now = 1600 + i * 500;
+      press('KeyD', now);
+      if (i % 4 === 3) press('KeyF', now);
+    }
+    advance(14000);
+    expect(p.finish).toHaveBeenCalledWith(expect.objectContaining({
+      score: 100, validTrials: 30, invalidTrials: 0,
     }));
   });
 });

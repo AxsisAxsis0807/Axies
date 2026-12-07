@@ -28,7 +28,7 @@ export default function BeatAccuracy({ settings, finish, setHud, sound, t }: Gam
 
   const errorsRef = useRef<number[]>([]);
   const consumedRef = useRef<Set<number>>(new Set());
-  const missesRef = useRef(0);
+  const extraPressesRef = useRef(0);
   const finishedRef = useRef(false);
   const inputs = useRef(new InputTracker());
   const markerRef = useRef<HTMLSpanElement | null>(null);
@@ -38,16 +38,20 @@ export default function BeatAccuracy({ settings, finish, setHud, sound, t }: Gam
     if (finishedRef.current) return;
     finishedRef.current = true;
     const values = errorsRef.current;
-    const score = values.length > 0 ? Math.round(meanAbsoluteError(values)) : 1000;
+    const missed = Math.max(0, rounds - values.length);
+    // A missed beat costs the full judgement window. Extra presses cannot improve a score.
+    const score = values.length > 0
+      ? Math.min(1000, Math.round((values.reduce((sum, value) => sum + Math.abs(value), 0) + HIT_WINDOW_MS * (missed + extraPressesRef.current)) / rounds))
+      : 1000;
     finish({
       score,
       unit: 'ms',
       lowerIsBetter: true,
       validTrials: values.length,
-      invalidTrials: Math.max(0, rounds - values.length),
+      invalidTrials: missed + extraPressesRef.current,
       inputMethod: inputs.current.primary(),
       metrics: [
-        {
+        ...(values.length ? ([{
           key: 'meanError',
           labelKey: 'metric.meanError',
           value: values.length ? meanAbsoluteError(values) : 0,
@@ -59,14 +63,15 @@ export default function BeatAccuracy({ settings, finish, setHud, sound, t }: Gam
           value: values.length ? Math.min(...values.map(Math.abs)) : 0,
           unit: 'ms',
         },
-        { key: 'sd', labelKey: 'result.sd', value: stdDev(values), unit: 'ms' },
+        { key: 'sd', labelKey: 'result.sd', value: stdDev(values), unit: 'ms' }] as const).map(metric => ({ ...metric })) : []),
         { key: 'hits', labelKey: 'result.validTrials', value: values.length, unit: 'count' },
         {
           key: 'misses',
           labelKey: 'metric.misses',
-          value: rounds - values.length,
+          value: missed,
           unit: 'count',
         },
+        { key: 'wrong', labelKey: 'game.fourkey.wrongPresses', value: extraPressesRef.current, unit: 'count' },
       ],
     });
   }, [finish, rounds]);
@@ -79,7 +84,7 @@ export default function BeatAccuracy({ settings, finish, setHud, sound, t }: Gam
       if (index < 0 || index >= rounds) return;
       inputs.current.add(method);
       if (consumedRef.current.has(index)) {
-        missesRef.current += 1;
+        extraPressesRef.current += 1;
         sound.miss();
         setFlash('miss');
       } else {
@@ -93,7 +98,6 @@ export default function BeatAccuracy({ settings, finish, setHud, sound, t }: Gam
           sound.hit();
           setFlash('hit');
         } else {
-          missesRef.current += 1;
           sound.miss();
           setFlash('miss');
         }
