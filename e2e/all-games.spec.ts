@@ -122,8 +122,9 @@ test('Command Input completes eight sequences using visible arrows', async ({ pa
   await result(page, 'command', { validTrials: 8, invalidTrials: 0, inputMethod: 'keyboard', rulesVersion: '1.3.0' });
 });
 
-test('Visual Memory completes six rounds from observed flashes without duplicate counting', async ({ page }) => {
-  test.setTimeout(90000);
+for (const [rounds, gridSize, maxScore] of [[6, 4, 24], [10, 5, 50]] as const) {
+  test(`Visual Memory completes ${rounds} rounds on ${gridSize}x${gridSize} from observed flashes`, async ({ page }) => {
+  test.setTimeout(120000);
   await page.addInitScript(() => {
     const captured: Record<string, number[]> = {};
     Object.assign(window, { axiesTestFlashes: captured });
@@ -138,10 +139,15 @@ test('Visual Memory completes six rounds from observed flashes without duplicate
     });
     observer.observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ['style', 'data-round'] });
   });
-  const surface = await begin(page, 'visual-memory');
+  await page.goto('/games/visual-memory/play');
+  await page.locator('details summary').click();
+  await page.locator('#setting-rounds').selectOption(String(rounds));
+  await page.locator('#setting-grid').selectOption(String(gridSize));
+  await page.getByRole('button', { name: 'Start', exact: true }).click();
+  const surface = page.getByTestId('physical-game-surface');
   const grid = surface.getByTestId('memory-grid');
   let total = 0;
-  for (let round = 1; round <= 6; round++) {
+  for (let round = 1; round <= rounds; round++) {
     await expect(grid).toHaveAttribute('data-round', String(round));
     const buttons = grid.getByRole('button');
     await expect(buttons.first()).toBeEnabled({ timeout: 10000 });
@@ -150,13 +156,14 @@ test('Visual Memory completes six rounds from observed flashes without duplicate
     total += seen.length;
     for (const index of seen) await buttons.nth(index).click();
   }
-  expect(total).toBe(24);
-  await result(page, 'memory', { validTrials: total, invalidTrials: 0, score: total, inputMethod: 'mouse', rulesVersion: '1.4.0' }, 'Grandmaster');
+  expect(total).toBe(maxScore);
+  await result(page, 'memory', { validTrials: total, invalidTrials: 0, score: total, inputMethod: 'mouse', rulesVersion: '1.4.0', settings: { rounds: String(rounds), grid: String(gridSize) } }, 'Grandmaster');
   for (const path of ['/profile', '/statistics', '/leaderboards?game=visual-memory', '/games/visual-memory']) {
     await page.goto(path);
     await expect(page.getByText('Grandmaster', { exact: true })).toBeVisible();
   }
-});
+  });
+}
 
 test('Beat Accuracy completes a no-input run with all beats missed', async ({ page }) => {
   await begin(page, 'beat-accuracy');
