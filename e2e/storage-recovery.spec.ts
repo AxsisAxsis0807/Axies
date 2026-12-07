@@ -113,3 +113,35 @@ test('a cooperating writer waits for the origin storage lock and cannot overwrit
     expect(await page.evaluate(() => JSON.parse(localStorage.getItem('axies.state.v1')!).profile.displayName)).toBe('Locked writer');
   } finally { await page.evaluate(() => (window as unknown as { axiesTestRelease?: () => void }).axiesTestRelease?.()); await other.close(); }
 });
+
+
+test('IndexedDB fallback serializes competing writes when Web Locks is unavailable', async ({ page, context }) => {
+  await context.addInitScript(() => Object.defineProperty(navigator, 'locks', { configurable: true, value: undefined }));
+  await page.goto('/settings');
+  await page.locator('#settings-language').selectOption('en');
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('axies.state.v1') ?? '{}').settings?.language)).toBe('en');
+  await page.goto('/profile');
+  const other = await context.newPage();
+  try {
+    await other.goto('/profile');
+    await page.locator('#profile-name').fill('First fallback writer');
+    await other.locator('#profile-name').fill('Second fallback writer');
+    await Promise.all([
+      page.getByRole('button', { name: 'Save name', exact: true }).click(),
+      other.getByRole('button', { name: 'Save name', exact: true }).click(),
+    ]);
+    const saved = await Promise.race([
+      page.getByText('Saved', { exact: true }).waitFor({ state: 'visible' }).then(() => 'First fallback writer'),
+      other.getByText('Saved', { exact: true }).waitFor({ state: 'visible' }).then(() => 'Second fallback writer'),
+    ]);
+    const loser = saved === 'First fallback writer' ? other : page;
+    await expect(loser.getByText('Could not save to this browser’s storage.', { exact: true })).toBeVisible();
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('axies.state.v1')!).profile.displayName)).toBe(saved);
+    expect(await page.evaluate(() => Boolean(navigator.locks))).toBe(false);
+    expect(await page.evaluate(() => new Promise<boolean>(resolve => {
+      const request = indexedDB.open('axies-write-coordination', 1);
+      request.onsuccess = () => { const result = request.result.objectStoreNames.contains('exclusive'); request.result.close(); resolve(result); };
+      request.onerror = () => resolve(false);
+    }))).toBe(true);
+  } finally { await other.close(); }
+});
