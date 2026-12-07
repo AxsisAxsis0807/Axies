@@ -74,7 +74,7 @@ test('Route Planning completes eight visible arithmetic puzzles', async ({ page 
     expect(totals).toHaveLength(3);
     await buttons.nth(totals.indexOf(Math.min(...totals))).click();
   }
-  await result(page, 'route', { validTrials: 8, invalidTrials: 0, inputMethod: 'mouse', rulesVersion: '1.2.0' });
+  await result(page, 'route', { validTrials: 8, invalidTrials: 0, inputMethod: 'mouse', rulesVersion: '1.3.0' });
 });
 
 test('Shape Matching completes eight visually identical choices', async ({ page }) => {
@@ -89,7 +89,7 @@ test('Shape Matching completes eight visually identical choices', async ({ page 
     expect(index).toBeGreaterThanOrEqual(0);
     await buttons.nth(index).click();
   }
-  await result(page, 'shape', { validTrials: 8, invalidTrials: 0, inputMethod: 'mouse', rulesVersion: '1.2.0' });
+  await result(page, 'shape', { validTrials: 8, invalidTrials: 0, inputMethod: 'mouse', rulesVersion: '1.3.0' });
 });
 
 test('Visual Search wrong selection advances exactly one round; remaining correct choices complete', async ({ page }) => {
@@ -106,7 +106,7 @@ test('Visual Search wrong selection advances exactly one round; remaining correc
     expect(odd).toBeGreaterThanOrEqual(0);
     await buttons.nth(round === 1 ? (odd + 1) % kinds.length : odd).click();
   }
-  await result(page, 'search', { validTrials: 9, invalidTrials: 1, inputMethod: 'mouse', rulesVersion: '1.3.0' });
+  await result(page, 'search', { validTrials: 9, invalidTrials: 1, inputMethod: 'mouse', rulesVersion: '1.4.0' });
 });
 
 test('Command Input completes eight sequences using visible arrows', async ({ page }) => {

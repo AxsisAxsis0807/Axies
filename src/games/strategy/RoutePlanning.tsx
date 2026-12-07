@@ -5,36 +5,10 @@ import { inputMethodFromPointer, InputTracker } from '@/core/input/device';
 import { monotonicNow } from '@/core/timing/clock';
 import { cpmScoringTime, throughput } from '@/core/scoring/stats';
 import type { InputMethod } from '@/core/types';
-import { randomInt } from '@/games/shared/gameUtils';
 import { cn } from '@/utils/cn';
 
-interface Route {
-  id: string;
-  segments: number[];
-  total: number;
-}
-
-interface Puzzle {
-  routes: Route[];
-  answerId: string;
-}
-
-function makePuzzle(): Puzzle {
-  let routes: Route[] = [];
-  for (let attempt = 0; attempt < 60; attempt += 1) {
-    routes = ['a', 'b', 'c'].map((id) => {
-      const segments = [
-        randomInt(4, 28) * 10,
-        randomInt(4, 28) * 10,
-        randomInt(4, 28) * 10,
-      ];
-      return { id, segments, total: segments.reduce((sum, value) => sum + value, 0) };
-    });
-    if (new Set(routes.map((route) => route.total)).size === 3) break;
-  }
-  const answer = [...routes].sort((a, b) => a.total - b.total)[0] as Route;
-  return { routes, answerId: answer.id };
-}
+import { makeRoutePuzzle as makePuzzle, type Route } from '@/games/shared/puzzleGenerators';
+type Puzzle = ReturnType<typeof makePuzzle>;
 
 export default function RoutePlanning({ settings, finish, setHud, sound, t }: GameRuntimeProps) {
   const total = settingNumber(settings, 'puzzles', 8);

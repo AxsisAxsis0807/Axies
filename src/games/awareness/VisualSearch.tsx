@@ -5,27 +5,11 @@ import { inputMethodFromPointer, InputTracker } from '@/core/input/device';
 import { monotonicNow } from '@/core/timing/clock';
 import { cpmScoringTime, throughput } from '@/core/scoring/stats';
 import type { InputMethod } from '@/core/types';
-import { pick, randomInt } from '@/games/shared/gameUtils';
-import { ShapeGlyph, type ShapeKind } from '@/games/shared/ShapeGlyph';
+import { ShapeGlyph } from '@/games/shared/ShapeGlyph';
 import { cn } from '@/utils/cn';
 
-const KINDS: ShapeKind[] = ['circle', 'square', 'triangle', 'diamond', 'hex', 'star'];
-
-interface SearchPuzzle {
-  cells: ShapeKind[];
-  oddIndex: number;
-}
-
-function makePuzzle(cellCount: number): SearchPuzzle {
-  const majority = pick(KINDS);
-  let odd = pick(KINDS);
-  while (odd === majority) odd = pick(KINDS);
-  const oddIndex = randomInt(0, cellCount - 1);
-  const cells = Array.from({ length: cellCount }, (_, index) =>
-    index === oddIndex ? odd : majority,
-  );
-  return { cells, oddIndex };
-}
+import { makeSearchPuzzle as makePuzzle } from '@/games/shared/puzzleGenerators';
+type SearchPuzzle = ReturnType<typeof makePuzzle>;
 
 export default function VisualSearch({ settings, finish, setHud, sound, t }: GameRuntimeProps) {
   const rounds = settingNumber(settings, 'rounds', 10);

@@ -159,3 +159,6 @@ Beat Accuracy retains its ±180 ms judgement window and first-attempt-per-beat l
 
 ## CPM rule revision (draft calibration)
 Choice Reaction, Route Planning and Shape Matching use rules 1.2.0; Command Input and Visual Search use rules 1.3.0. All five use the shared charged-time formula above. The 120 ms and 2000 ms floors are provisional scoring design decisions, not physiological claims or a new input rejection threshold. Raw timing metrics are unchanged except Choice Reaction now enforces its stated monotonic deadline. Existing scores and versions are retained and isolated; thresholds still need empirical calibration.
+
+## Unambiguous puzzle generation repair
+Route Planning 1.3.0 always has one shortest route, including bounded retry fallback. Shape Matching 1.3.0 canonicalizes rotations for circular and 90-degree-symmetric shapes, builds distinct distractors from a finite set, and always has exactly one matching option. Visual Search 1.4.0 selects the different kind from the other five without a retry loop. CPM formulas unchanged; previous records retain their rules versions. Actual rendered equivalence still needs browser visual verification.

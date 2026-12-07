@@ -229,7 +229,7 @@ export const GAME_CATALOG: GameDefinition[] = [
   {
     ...base,
     id: 'route',
-    rulesVersion: '1.2.0',
+    rulesVersion: '1.3.0',
     slug: 'route-planning',
     nameKey: 'game.route.name',
     taglineKey: 'game.route.tagline',
@@ -248,7 +248,7 @@ export const GAME_CATALOG: GameDefinition[] = [
   {
     ...base,
     id: 'search',
-    rulesVersion: '1.3.0',
+    rulesVersion: '1.4.0',
     slug: 'visual-search',
     nameKey: 'game.search.name',
     taglineKey: 'game.search.tagline',
@@ -270,7 +270,7 @@ export const GAME_CATALOG: GameDefinition[] = [
   {
     ...base,
     id: 'shape',
-    rulesVersion: '1.2.0',
+    rulesVersion: '1.3.0',
     slug: 'shape-matching',
     nameKey: 'game.shape.name',
     taglineKey: 'game.shape.tagline',
