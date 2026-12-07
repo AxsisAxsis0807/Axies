@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { GameRuntimeProps } from '@/games/registry';
 import { settingNumber } from '@/games/registry';
-import { inputMethodFromPointer } from '@/core/input/device';
+import { inputMethodFromPointer, InputTracker } from '@/core/input/device';
 import { mean, stdDev } from '@/core/scoring/stats';
 import { monotonicNow } from '@/core/timing/clock';
 import type { InputMethod } from '@/core/types';
 import { useGlobalKeydown } from '@/games/shared/gameUtils';
 import { cn } from '@/utils/cn';
 
-const MIN_REACTION_MS = 100;
+const MIN_REACTION_MS = 120;
 type Stage = 'wait' | 'go';
 
 export default function StartReaction({ settings, finish, setHud, sound, t }: GameRuntimeProps) {
@@ -21,8 +21,10 @@ export default function StartReaction({ settings, finish, setHud, sound, t }: Ga
   const invalid = useRef(0);
   const goAt = useRef<number | null>(null);
   const timers = useRef<number[]>([]);
+  const flashTimer = useRef<number | null>(null);
+  useEffect(() => () => { if (flashTimer.current !== null) window.clearTimeout(flashTimer.current); }, []);
   const finished = useRef(false);
-  const lastInput = useRef<InputMethod | undefined>(undefined);
+  const inputs = useRef(new InputTracker());
 
   const clearTimers = useCallback(() => {
     timers.current.forEach((id) => window.clearTimeout(id));
@@ -40,7 +42,7 @@ export default function StartReaction({ settings, finish, setHud, sound, t }: Ga
       lowerIsBetter: true,
       validTrials: values.length,
       invalidTrials: invalid.current,
-      inputMethod: lastInput.current,
+      inputMethod: inputs.current.primary(),
       metrics: [
         { key: 'average', labelKey: 'result.average', value: mean(values), unit: 'ms' },
         { key: 'best', labelKey: 'result.best', value: Math.min(...values), unit: 'ms' },
@@ -95,12 +97,13 @@ export default function StartReaction({ settings, finish, setHud, sound, t }: Ga
 
   const launch = (method: InputMethod) => {
     if (finished.current) return;
-    lastInput.current = method;
+    inputs.current.add(method);
     if (stage !== 'go' || goAt.current === null) {
       invalid.current += 1;
       sound.miss();
       setFalseStart(true);
-      window.setTimeout(() => setFalseStart(false), 500);
+      if (flashTimer.current !== null) window.clearTimeout(flashTimer.current);
+      flashTimer.current = window.setTimeout(() => setFalseStart(false), 500);
       scheduleTrial();
       return;
     }
@@ -109,7 +112,8 @@ export default function StartReaction({ settings, finish, setHud, sound, t }: Ga
       invalid.current += 1;
       sound.miss();
       setFalseStart(true);
-      window.setTimeout(() => setFalseStart(false), 500);
+      if (flashTimer.current !== null) window.clearTimeout(flashTimer.current);
+      flashTimer.current = window.setTimeout(() => setFalseStart(false), 500);
       scheduleTrial();
       return;
     }

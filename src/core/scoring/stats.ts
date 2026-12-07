@@ -24,9 +24,18 @@ export function roundTo(value: number, decimals: number): number {
   return Math.round(value * factor) / factor;
 }
 
-/** Correct answers per minute of measured response time. */
+/** Draft CPM rules: keep measured response time separate from charged scoring time. */
+export const CPM_CORRECT_MIN_MS = 120;
+export const CPM_INCORRECT_MIN_MS = 2000;
+
+export function cpmScoringTime(responseTimeMs: number, correct: boolean): number {
+  const minimum = correct ? CPM_CORRECT_MIN_MS : CPM_INCORRECT_MIN_MS;
+  return Number.isFinite(responseTimeMs) ? Math.max(minimum, responseTimeMs) : minimum;
+}
+
+/** Correct answers per minute of charged response time. */
 export function throughput(correct: number, responseTimeMs: number): number {
-  if (correct <= 0 || responseTimeMs <= 0) return 0;
+  if (!Number.isFinite(correct) || !Number.isFinite(responseTimeMs) || correct <= 0 || responseTimeMs <= 0) return 0;
   return roundTo(correct / (responseTimeMs / 60_000), 1);
 }
 
@@ -62,9 +71,14 @@ export function formatMetricValue(value: number, unit?: string): string {
   }
 }
 
-export function formatScore(value: number, unit: string): string {
+export function formatScoreNumber(value: number, unit: string, locale?: string): string {
   const decimals = scoreDecimals(unit);
-  return `${roundTo(value, decimals).toFixed(decimals)}${unit ? ` ${unit}` : ''}`;
+  const rounded = roundTo(value, decimals);
+  return locale ? new Intl.NumberFormat(locale, { minimumFractionDigits: decimals, maximumFractionDigits: decimals }).format(rounded) : rounded.toFixed(decimals);
+}
+
+export function formatScore(value: number, unit: string, locale?: string): string {
+  return `${formatScoreNumber(value, unit, locale)}${unit ? ` ${unit}` : ''}`;
 }
 
 export function formatDurationSeconds(seconds: number): string {
@@ -72,4 +86,9 @@ export function formatDurationSeconds(seconds: number): string {
   const minutes = Math.floor(seconds / 60);
   const rest = Math.round(seconds % 60);
   return rest === 0 ? `${minutes}m` : `${minutes}m ${rest}s`;
+}
+
+/** Mean absolute timing error; signed offsets must never cancel. */
+export function meanAbsoluteError(values: number[]): number {
+  return mean(values.map(Math.abs));
 }

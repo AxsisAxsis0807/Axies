@@ -9,13 +9,14 @@ import type {
 } from '@/core/types';
 import { DIFFICULTIES, RANK_TIERS } from '@/core/types';
 import { en } from '@/locales/en';
+import { LANGUAGE_PREFERENCES, type LanguagePreference } from '@/core/i18n/localeConfig';
 
 export const SCHEMA_VERSION = 1;
 export const MAX_RECORDS = 2000;
 export const AVATARS = ['✳', '◎', '◆', '▲', '●', '✦', '⬢', '◈'] as const;
 
 export type ThemePreference = 'system' | 'light' | 'dark';
-export type LanguagePreference = 'system' | 'en' | 'ja';
+export type { LanguagePreference } from '@/core/i18n/localeConfig';
 export type MotionPreference = 'full' | 'reduced';
 export type PreferredInput = 'auto' | InputMethod;
 
@@ -99,7 +100,7 @@ export function sanitizeSettings(raw: unknown): Settings {
   const theme = isOneOf(raw.theme, ['system', 'light', 'dark'] as const)
     ? raw.theme
     : defaults.theme;
-  const language = isOneOf(raw.language, ['system', 'en', 'ja'] as const)
+  const language = isOneOf(raw.language, LANGUAGE_PREFERENCES)
     ? raw.language
     : defaults.language;
   const motion = isOneOf(raw.motion, ['full', 'reduced'] as const) ? raw.motion : defaults.motion;
@@ -140,10 +141,10 @@ export function sanitizeGameSettings(raw: unknown): Record<string, GameSettings>
   if (!isObject(raw)) return {};
   const result: Record<string, GameSettings> = {};
   for (const [gameId, value] of Object.entries(raw).slice(0, 100)) {
-    if (!/^[a-z0-9-]{1,40}$/.test(gameId) || !isObject(value)) continue;
+    if (!/^[a-z0-9-]{1,40}$/.test(gameId) || ['constructor', 'prototype'].includes(gameId) || !isObject(value)) continue;
     const settings: GameSettings = {};
     for (const [key, setting] of Object.entries(value).slice(0, 30)) {
-      if (!/^[a-zA-Z0-9_]{1,40}$/.test(key)) continue;
+      if (!/^[a-zA-Z0-9_]{1,40}$/.test(key) || ['__proto__', 'constructor', 'prototype'].includes(key)) continue;
       if (typeof setting === 'boolean') {
         settings[key] = setting;
       } else if (typeof setting === 'string' && setting.length <= 40) {
@@ -165,13 +166,13 @@ function sanitizeMetrics(raw: unknown): MetricItem[] {
     const value = asFiniteNumber(item.value);
     if (value === null) continue;
     if (typeof item.key !== 'string' || item.key.length > 60) continue;
-    if (typeof item.labelKey !== 'string' || !(item.labelKey in en)) continue;
+    if (typeof item.labelKey !== 'string' || !Object.prototype.hasOwnProperty.call(en, item.labelKey)) continue;
     const unit = typeof item.unit === 'string' && METRIC_UNITS.has(item.unit) ? item.unit : undefined;
     metrics.push({
       key: item.key,
       labelKey: item.labelKey as MetricItem['labelKey'],
       value,
-      ...(unit ? { unit } : {}),
+      ...(unit !== undefined ? { unit } : {}),
     });
   }
   return metrics;
@@ -193,6 +194,7 @@ export function sanitizeRecord(raw: unknown): ScoreRecord | null {
     'keyboard',
     'gamepad',
     'unknown',
+    'mixed',
   ] as const)
     ? raw.inputMethod
     : 'unknown';

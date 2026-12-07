@@ -2,9 +2,9 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, type LucideIcon } from 'lucide-react';
 import type { GameRuntimeProps } from '@/games/registry';
 import { settingNumber } from '@/games/registry';
-import { inputMethodFromPointer } from '@/core/input/device';
+import { inputMethodFromPointer, InputTracker } from '@/core/input/device';
 import { monotonicNow } from '@/core/timing/clock';
-import { throughput } from '@/core/scoring/stats';
+import { cpmScoringTime, throughput } from '@/core/scoring/stats';
 import type { InputMethod } from '@/core/types';
 import { directionKey } from '@/core/i18n/labels';
 import { pick, randomInt, useGlobalKeydown } from '@/games/shared/gameUtils';
@@ -39,25 +39,25 @@ export default function ChoiceReaction({ settings, finish, setHud, sound, t }: G
   const [feedback, setFeedback] = useState<'hit' | 'miss' | null>(null);
   const [answered, setAnswered] = useState(0);
   const shownAt = useRef(0);
-  const stats = useRef({ correct: 0, wrong: 0, timeouts: 0, sumRt: 0, rtSumCorrect: 0 });
+  const stats = useRef({ correct: 0, wrong: 0, timeouts: 0, scoreTime: 0, rtSumCorrect: 0 });
   const finished = useRef(false);
-  const lastInput = useRef<InputMethod | undefined>(undefined);
+  const inputs = useRef(new InputTracker());
   const answerRef = useRef<(direction: Direction | null, method?: InputMethod) => void>(() => undefined);
   const currentRef = useRef<Direction | null>(null);
 
   const complete = useCallback(() => {
     if (finished.current) return;
     finished.current = true;
-    const { correct, wrong, timeouts, sumRt, rtSumCorrect } = stats.current;
+    const { correct, wrong, timeouts, rtSumCorrect } = stats.current;
     const answeredCount = correct + wrong + timeouts;
     const meanCorrect = correct > 0 ? rtSumCorrect / correct : 0;
     finish({
-      score: throughput(correct, sumRt),
+      score: throughput(correct, stats.current.scoreTime),
       unit: 'cpm',
       lowerIsBetter: false,
       validTrials: correct,
       invalidTrials: wrong + timeouts,
-      inputMethod: lastInput.current,
+      inputMethod: inputs.current.primary(),
       metrics: [
         { key: 'correct', labelKey: 'metric.correct', value: correct, unit: 'count' },
         { key: 'misses', labelKey: 'metric.misses', value: wrong, unit: 'count' },
@@ -79,11 +79,14 @@ export default function ChoiceReaction({ settings, finish, setHud, sound, t }: G
       const target = currentRef.current;
       if (!target) return;
       currentRef.current = null;
-      if (method) lastInput.current = method;
-      const reaction = direction === null ? TIMEOUT_MS : monotonicNow() - shownAt.current;
-      const correct = direction !== null && direction === target;
-      stats.current.sumRt += reaction;
-      if (direction === null) {
+      if (method) inputs.current.add(method);
+      const elapsed = Math.max(0, monotonicNow() - shownAt.current);
+      // Use the monotonic deadline even if the browser delays the timeout callback.
+      const timedOut = direction === null || elapsed >= TIMEOUT_MS;
+      const reaction = timedOut ? TIMEOUT_MS : elapsed;
+      const correct = !timedOut && direction === target;
+      stats.current.scoreTime += cpmScoringTime(reaction, correct);
+      if (timedOut) {
         stats.current.timeouts += 1;
       } else if (correct) {
         stats.current.correct += 1;
@@ -139,7 +142,7 @@ export default function ChoiceReaction({ settings, finish, setHud, sound, t }: G
   useEffect(() => {
     setHud({
       scoreLabel: 'CPM',
-      scoreValue: '0',
+      scoreValue: String(stats.current.correct),
       statusKey: 'game.choice.label',
       trialIndex: Math.min(answered + 1, total),
       trialTotal: total,
@@ -167,6 +170,8 @@ export default function ChoiceReaction({ settings, finish, setHud, sound, t }: G
         className="grid h-28 w-28 place-items-center rounded-2xl border border-line"
         style={{ backgroundColor: 'var(--c-bg)' }}
         aria-live="polite"
+        data-testid="choice-stimulus"
+        aria-label={stimulus ? t(directionKey(stimulus)) : t('game.choice.wait')}
       >
         {StimulusIcon ? (
           <StimulusIcon size={56} style={{ color: 'var(--c-accent)' }} aria-hidden="true" />
@@ -195,6 +200,7 @@ export default function ChoiceReaction({ settings, finish, setHud, sound, t }: G
                 if (event.button !== 0 && event.pointerType === 'mouse') return;
                 answer(direction, inputMethodFromPointer(event.pointerType));
               }}
+              onClick={(event) => { if (event.detail === 0) answer(direction, 'keyboard'); }}
               className="flex h-16 items-center justify-center rounded-control border border-line bg-surface text-ink transition-colors hover:border-accent disabled:opacity-40"
             >
               <Icon size={26} aria-hidden="true" />

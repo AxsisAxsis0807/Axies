@@ -49,10 +49,10 @@ function Segmented<T extends string>({
             type="button"
             aria-pressed={value === option.value}
             onClick={() => onChange(option.value)}
-            className="h-9 flex-1 whitespace-nowrap rounded-md px-3 text-xs font-medium transition-colors"
+            className="min-h-9 min-w-0 flex-1 whitespace-normal break-words rounded-md px-3 py-1.5 text-xs font-medium transition-colors"
             style={{
               backgroundColor: value === option.value ? 'var(--c-card)' : 'transparent',
-              color: value === option.value ? 'var(--c-ink)' : 'var(--c-muted)',
+              color: value === option.value ? 'var(--c-text)' : 'var(--c-muted)',
               boxShadow: value === option.value ? '0 1px 3px rgba(0,0,0,0.12)' : undefined,
             }}
           >
@@ -76,8 +76,8 @@ function Switch({
   hint?: string;
 }) {
   return (
-    <div className="flex items-center justify-between gap-4 py-2">
-      <div>
+    <div className="flex min-w-0 items-center justify-between gap-4 py-2">
+      <div className="min-w-0 [overflow-wrap:anywhere]">
         <div className="text-sm font-medium">{label}</div>
         {hint ? <div className="mt-0.5 text-[11px] text-muted">{hint}</div> : null}
       </div>
@@ -94,8 +94,8 @@ function Switch({
         }}
       >
         <span
-          className="absolute top-0.5 h-5 w-5 rounded-full bg-white transition-[left]"
-          style={{ left: checked ? 'calc(100% - 22px)' : '2px' }}
+          className="absolute top-0.5 h-5 w-5 rounded-full bg-white transition-[inset-inline-start]"
+          style={{ insetInlineStart: checked ? 'calc(100% - 22px)' : '2px' }}
           aria-hidden="true"
         />
       </button>
@@ -111,6 +111,7 @@ export default function SettingsPage() {
     settings,
     records,
     updateSettings,
+    setLanguage,
     resetSettings,
     setGameSettings,
     exportData,
@@ -123,6 +124,8 @@ export default function SettingsPage() {
   const { push } = useToast();
   const gamepad = useGamepadStatus();
   const [deleteOpen, setDeleteOpen] = useState(false);
+  const [languageSaving, setLanguageSaving] = useState(false);
+  const languagePending = useRef(false);
   const [keyError, setKeyError] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
 
@@ -148,9 +151,14 @@ export default function SettingsPage() {
 
   const handleImport = async (file: File | undefined) => {
     if (!file) return;
+    if (file.size > 8 * 1024 * 1024) {
+      push(t('profile.importError'));
+      if (fileInput.current) fileInput.current.value = '';
+      return;
+    }
     try {
       const text = await file.text();
-      push(importData(text) ? t('profile.importSuccess') : t('profile.importError'));
+      push(await importData(text) ? t('profile.importSuccess') : t('profile.importError'));
     } catch {
       push(t('profile.importError'));
     } finally {
@@ -171,7 +179,7 @@ export default function SettingsPage() {
         </div>
       ) : null}
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-2">
         <Card className="p-4">
           <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold">
             <Palette size={16} aria-hidden="true" />
@@ -210,7 +218,20 @@ export default function SettingsPage() {
             id="settings-language"
             label={t('settings.language')}
             value={settings.language}
-            onChange={(event) => updateSettings({ language: event.target.value as LanguagePreference })}
+            disabled={languageSaving}
+            aria-busy={languageSaving}
+            onChange={async (event) => {
+              if (languagePending.current) return;
+              const language = event.target.value as LanguagePreference;
+              languagePending.current = true;
+              setLanguageSaving(true);
+              try {
+                if (!await setLanguage(language)) push(t('toast.storageError'));
+              } finally {
+                languagePending.current = false;
+                setLanguageSaving(false);
+              }
+            }}
           >
             <option value="system">{t('settings.languageSystem')}</option>
             {LOCALES.map((item) => (
@@ -236,7 +257,7 @@ export default function SettingsPage() {
           <label htmlFor="settings-volume" className="mt-1 block text-xs text-muted">
             {t('settings.volume')} — {Math.round(settings.volume * 100)}%
           </label>
-          <div className="flex items-center gap-2">
+          <div className="flex min-w-0 flex-col items-stretch gap-2 sm:flex-row sm:items-center">
             <input
               id="settings-volume"
               type="range"
@@ -245,7 +266,7 @@ export default function SettingsPage() {
               value={Math.round(settings.volume * 100)}
               disabled={!settings.sound}
               onChange={(event) => updateSettings({ volume: Number(event.target.value) / 100 })}
-              className="h-11 w-full accent-[color:var(--c-accent)] disabled:opacity-40"
+              className="h-11 min-w-0 w-full flex-1 accent-[color:var(--c-accent)] disabled:opacity-40"
             />
             <Button
               size="sm"
@@ -282,12 +303,13 @@ export default function SettingsPage() {
             {t('settings.keybinds')}
           </h3>
           <p className="mb-2 text-[11px] text-muted">{t('settings.keybindsHint')}</p>
-          <div className="grid grid-cols-4 gap-2">
+          <div dir="ltr" className="grid grid-cols-4 gap-2">
             {settings.keybinds.map((code, lane) => (
-              <div key={lane}>
+              <div key={lane} className="min-w-0">
                 <label
                   htmlFor={`keybind-${lane}`}
-                  className="mb-1 block text-[11px] text-muted"
+                  dir="auto"
+                  className="mb-1 block text-[11px] text-muted [overflow-wrap:anywhere]"
                 >
                   {t('settings.keybindLane', { lane: lane + 1 })}
                 </label>
@@ -298,7 +320,7 @@ export default function SettingsPage() {
                   inputMode="text"
                   onChange={(event) => changeKeybind(lane, event.target.value)}
                   aria-invalid={keyError}
-                  className="h-11 w-full rounded-control border border-line bg-bg text-center text-sm font-semibold uppercase text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                  className="h-11 min-w-0 w-full rounded-control border border-line bg-bg text-center text-sm font-semibold uppercase text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                 />
               </div>
             ))}
@@ -308,7 +330,7 @@ export default function SettingsPage() {
               {t('settings.keybindConflict')}
             </p>
           ) : null}
-          <div className="mt-2 flex gap-2">
+          <div className="mt-2 flex min-w-0 flex-wrap items-center gap-2">
             <Button
               size="sm"
               onClick={() => {
@@ -319,7 +341,7 @@ export default function SettingsPage() {
               <RotateCcw size={13} aria-hidden="true" />
               {t('settings.keybindReset')}
             </Button>
-            <span className="text-[11px] text-muted">
+            <span dir="ltr" className="min-w-0 text-[11px] text-muted [overflow-wrap:anywhere]">
               {settings.keybinds.map((code) => keyLabel(code)).join(' · ')}
             </span>
           </div>
@@ -334,7 +356,7 @@ export default function SettingsPage() {
             className="flex items-center justify-between gap-2 rounded-control border border-line bg-bg px-3 py-2.5 text-sm"
             aria-live="polite"
           >
-            <span className="min-w-0 truncate">
+            <span className="min-w-0 [overflow-wrap:anywhere]">
               {!gamepad.supported
                 ? t('settings.gamepadUnsupported')
                 : gamepad.connected
@@ -362,20 +384,20 @@ export default function SettingsPage() {
         <Card className="p-4 lg:col-span-2">
           <h2 className="mb-1 text-sm font-semibold">{t('settings.perGame')}</h2>
           <p className="mb-3 text-[11px] text-muted">{t('settings.perGameHint')}</p>
-          <div className="grid gap-2 md:grid-cols-2">
+          <div className="grid min-w-0 grid-cols-1 gap-2 md:grid-cols-2">
             {GAME_CATALOG.map((game) => {
               const current = resolveSettings(game, settings.gameSettings[game.id]);
               if (game.settings.length === 0) return null;
               return (
-                <details key={game.id} className="rounded-control border border-line bg-bg">
-                  <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-3 py-2.5 text-sm">
-                    <span className="flex items-center gap-2">
-                      <span style={{ color: game.accent }} aria-hidden="true">
+                <details key={game.id} className="min-w-0 rounded-control border border-line bg-bg">
+                  <summary className="flex min-w-0 cursor-pointer list-none flex-wrap items-center justify-between gap-2 px-3 py-2.5 text-sm">
+                    <span className="flex min-w-0 items-center gap-2 [overflow-wrap:anywhere]">
+                      <span className="shrink-0" style={{ color: game.accent }} aria-hidden="true">
                         {game.preview.glyph}
                       </span>
                       {t(game.nameKey)}
                     </span>
-                    <span className="text-[11px] text-muted">{t('common.gameSettings')}</span>
+                    <span className="min-w-0 text-[11px] text-muted [overflow-wrap:anywhere]">{t('common.gameSettings')}</span>
                   </summary>
                   <div className="grid gap-2 border-t border-line p-3 sm:grid-cols-2">
                     {game.settings.map((setting) => (
@@ -414,8 +436,7 @@ export default function SettingsPage() {
           <div className="mt-3 flex flex-wrap gap-2">
             <Button
               onClick={() => {
-                exportData();
-                push(t('profile.exportSuccess'));
+                if (exportData()) push(t('profile.exportSuccess')); else push(t('toast.storageError'));
               }}
             >
               <Download size={14} aria-hidden="true" />
@@ -434,7 +455,7 @@ export default function SettingsPage() {
               onChange={(event) => void handleImport(event.target.files?.[0])}
             />
             {backupAvailable ? (
-              <Button onClick={() => restoreBackup() && push(t('toast.imported'))}>
+              <Button onClick={async () => { if (await restoreBackup()) push(t('toast.imported')); else push(t('profile.importError')); }}>
                 {t('common.restoreBackup')}
               </Button>
             ) : null}
@@ -451,9 +472,9 @@ export default function SettingsPage() {
           <p className="mt-2 text-[11px] leading-relaxed text-muted">{t('settings.privacyNoAccount')}</p>
           <Button
             className="mt-3"
-            onClick={() => {
-              resetSettings();
-              push(t('settings.resetDone'));
+            onClick={async () => {
+              const saved = await resetSettings();
+              push(t(saved ? 'settings.resetDone' : 'toast.storageError'));
             }}
           >
             <RotateCcw size={14} aria-hidden="true" />
@@ -477,8 +498,8 @@ export default function SettingsPage() {
             <Button onClick={() => setDeleteOpen(false)}>{t('common.cancel')}</Button>
             <Button
               variant="danger"
-              onClick={() => {
-                clearAll();
+              onClick={async () => {
+                if (!await clearAll()) { push(t('toast.storageError')); return; }
                 setDeleteOpen(false);
                 push(t('toast.deleted'));
               }}

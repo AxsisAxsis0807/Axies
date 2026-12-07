@@ -1,40 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { GameRuntimeProps } from '@/games/registry';
 import { settingNumber } from '@/games/registry';
-import { inputMethodFromPointer } from '@/core/input/device';
+import { inputMethodFromPointer, InputTracker } from '@/core/input/device';
 import { monotonicNow } from '@/core/timing/clock';
-import { throughput } from '@/core/scoring/stats';
+import { cpmScoringTime, throughput } from '@/core/scoring/stats';
 import type { InputMethod } from '@/core/types';
-import { randomInt } from '@/games/shared/gameUtils';
 import { cn } from '@/utils/cn';
 
-interface Route {
-  id: string;
-  segments: number[];
-  total: number;
-}
-
-interface Puzzle {
-  routes: Route[];
-  answerId: string;
-}
-
-function makePuzzle(): Puzzle {
-  let routes: Route[] = [];
-  for (let attempt = 0; attempt < 60; attempt += 1) {
-    routes = ['a', 'b', 'c'].map((id) => {
-      const segments = [
-        randomInt(4, 28) * 10,
-        randomInt(4, 28) * 10,
-        randomInt(4, 28) * 10,
-      ];
-      return { id, segments, total: segments.reduce((sum, value) => sum + value, 0) };
-    });
-    if (new Set(routes.map((route) => route.total)).size === 3) break;
-  }
-  const answer = [...routes].sort((a, b) => a.total - b.total)[0] as Route;
-  return { routes, answerId: answer.id };
-}
+import { makeRoutePuzzle as makePuzzle, type Route } from '@/games/shared/puzzleGenerators';
+type Puzzle = ReturnType<typeof makePuzzle>;
 
 export default function RoutePlanning({ settings, finish, setHud, sound, t }: GameRuntimeProps) {
   const total = settingNumber(settings, 'puzzles', 8);
@@ -42,10 +16,10 @@ export default function RoutePlanning({ settings, finish, setHud, sound, t }: Ga
   const [puzzle, setPuzzle] = useState<Puzzle>(() => makePuzzle());
   const [feedback, setFeedback] = useState<'hit' | 'miss' | null>(null);
   const shownAt = useRef(monotonicNow());
-  const stats = useRef({ correct: 0, wrong: 0, sumRt: 0 });
+  const stats = useRef({ correct: 0, wrong: 0, scoreTime: 0, sumRt: 0 });
   const waiting = useRef(false);
   const finished = useRef(false);
-  const lastInput = useRef<InputMethod | undefined>(undefined);
+  const inputs = useRef(new InputTracker());
   const timers = useRef<number[]>([]);
 
   useEffect(() => {
@@ -83,12 +57,12 @@ export default function RoutePlanning({ settings, finish, setHud, sound, t }: Ga
     const { correct, wrong, sumRt } = stats.current;
     const answered = correct + wrong;
     finish({
-      score: throughput(correct, sumRt),
+      score: throughput(correct, stats.current.scoreTime),
       unit: 'cpm',
       lowerIsBetter: false,
       validTrials: correct,
       invalidTrials: wrong,
-      inputMethod: lastInput.current,
+      inputMethod: inputs.current.primary(),
       metrics: [
         { key: 'correct', labelKey: 'metric.correct', value: correct, unit: 'count' },
         { key: 'misses', labelKey: 'metric.misses', value: wrong, unit: 'count' },
@@ -111,10 +85,11 @@ export default function RoutePlanning({ settings, finish, setHud, sound, t }: Ga
   const choose = (route: Route, method: InputMethod) => {
     if (waiting.current || finished.current) return;
     waiting.current = true;
-    lastInput.current = method;
+    inputs.current.add(method);
     const rt = monotonicNow() - shownAt.current;
     stats.current.sumRt += rt;
     const correct = route.id === puzzle.answerId;
+    stats.current.scoreTime += cpmScoringTime(rt, correct);
     if (correct) {
       stats.current.correct += 1;
       sound.hit();
@@ -141,7 +116,7 @@ export default function RoutePlanning({ settings, finish, setHud, sound, t }: Ga
   return (
     <div className="flex min-h-[340px] select-none flex-col items-center justify-center gap-4">
       <p className="text-sm text-muted">{t('game.route.instruction')}</p>
-      <div className="grid w-full max-w-xl gap-2">
+      <div data-testid="route-options" data-round={round + 1} className="grid w-full max-w-xl gap-2">
         {puzzle.routes.map((route) => (
           <button
             key={route.id}

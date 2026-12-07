@@ -14,9 +14,9 @@ Honest list for v0.3.0. Items marked **blocked** could not be verified in the cu
 
 6. **Browser latency is uncorrected.** Display, compositor and input latency vary by device and browser. Scores are comparable within a device/input bucket, not across hardware.
 7. **Device class is heuristic.** `detectDeviceClass` uses pointer/touch/screen signals; hybrid tablets and touch laptops may be classified as tablet. Device class is recorded but not a ranking bucket.
-8. **Trial count is not a ranking dimension.** Duration, input, difficulty and rules version are buckets; trial count is stored in settings but does not split the bucket. Two Reaction Time runs with 5 and 15 trials are currently the same bucket. Documented in `RANKING_SPEC.md`; change deliberately if needed.
+8. **Score-affecting settings are ranking dimensions.** Canonical settings, including trial count, split ranking buckets. Device class is still not a bucket dimension.
 9. **No pause/resume.** Leaving the tab invalidates a run by design. Some users will find this strict; it protects comparability.
-10. **Throughput is response-time based.** Reading time counts against cpm in choice/command/search/shape tests. That is intentional but differs from tests that count total elapsed time.
+10. **Throughput is charged response-time based.** All five CPM games include reading/response time, with a 120 ms minimum for correct trials and 2000 ms minimum for incorrect trials; waiting and feedback are excluded. Floors and rank thresholds are provisional, and the system is not proof against all guessing or automation.
 11. **Reaction bounds.** Responses < 120 ms and > 3000 ms are invalid and repeat the trial. The upper bound is a plausibility guard, not a physiological claim.
 12. **Audio cues are synthesized.** Web Audio oscillators provide feedback; there are no audio files. Browsers may require a user gesture before audio starts; cues are optional and never block play.
 
@@ -42,3 +42,7 @@ Honest list for v0.3.0. Items marked **blocked** could not be verified in the cu
 ## How issues are prioritized
 
 P0: incorrect scores, data loss, run not invalidated, broken core routes. P1: accessibility blockers, misleading ranking claims, storage failures. P2: visual polish, copy, bundle size, documentation gaps. Measurement integrity and honesty about data take precedence over feature breadth.
+
+## Record capacity and unsaved results
+
+The 2,000-record local limit remains. Completing another run at capacity no longer evicts the oldest record. The result is displayed as unsaved, does not update the saved personal best, and can be exported as a standalone single-run JSON backup. Import still replaces the current dataset with a reversible backup; it does not merge records. Browser download completion and real-device verification remain separate from generating the file.

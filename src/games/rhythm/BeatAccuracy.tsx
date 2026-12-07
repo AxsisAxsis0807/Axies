@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { GameRuntimeProps } from '@/games/registry';
 import { settingNumber } from '@/games/registry';
-import { inputMethodFromPointer } from '@/core/input/device';
-import { mean, stdDev } from '@/core/scoring/stats';
+import { inputMethodFromPointer, InputTracker } from '@/core/input/device';
+import { meanAbsoluteError, stdDev } from '@/core/scoring/stats';
 import { monotonicNow, startRafLoop } from '@/core/timing/clock';
 import type { InputMethod } from '@/core/types';
 import { useGlobalKeydown } from '@/games/shared/gameUtils';
@@ -17,6 +17,8 @@ export default function BeatAccuracy({ settings, finish, setHud, sound, t }: Gam
   const interval = 60000 / bpm;
   const [base] = useState(() => monotonicNow());
   const [hits, setHits] = useState(0);
+  const [remainingBeats, setRemainingBeats] = useState(rounds);
+  const elapsedBeatsRef = useRef(0);
   const [lastError, setLastError] = useState<number | null>(null);
   const [flash, setFlash] = useState<'hit' | 'miss' | null>(null);
 
@@ -26,9 +28,9 @@ export default function BeatAccuracy({ settings, finish, setHud, sound, t }: Gam
 
   const errorsRef = useRef<number[]>([]);
   const consumedRef = useRef<Set<number>>(new Set());
-  const missesRef = useRef(0);
+  const extraPressesRef = useRef(0);
   const finishedRef = useRef(false);
-  const lastInput = useRef<InputMethod | undefined>(undefined);
+  const inputs = useRef(new InputTracker());
   const markerRef = useRef<HTMLSpanElement | null>(null);
   const flashTimer = useRef<number | null>(null);
 
@@ -36,19 +38,23 @@ export default function BeatAccuracy({ settings, finish, setHud, sound, t }: Gam
     if (finishedRef.current) return;
     finishedRef.current = true;
     const values = errorsRef.current;
-    const score = values.length > 0 ? Math.round(mean(values)) : 1000;
+    const missed = Math.max(0, rounds - values.length);
+    // A missed beat costs the full judgement window. Extra presses cannot improve a score.
+    const score = values.length > 0
+      ? Math.min(1000, Math.round((values.reduce((sum, value) => sum + Math.abs(value), 0) + HIT_WINDOW_MS * (missed + extraPressesRef.current)) / rounds))
+      : 1000;
     finish({
       score,
       unit: 'ms',
       lowerIsBetter: true,
       validTrials: values.length,
-      invalidTrials: Math.max(0, rounds - values.length),
-      inputMethod: lastInput.current,
+      invalidTrials: missed + extraPressesRef.current,
+      inputMethod: inputs.current.primary(),
       metrics: [
-        {
+        ...(values.length ? ([{
           key: 'meanError',
           labelKey: 'metric.meanError',
-          value: values.length ? mean(values) : 0,
+          value: values.length ? meanAbsoluteError(values) : 0,
           unit: 'ms',
         },
         {
@@ -57,14 +63,15 @@ export default function BeatAccuracy({ settings, finish, setHud, sound, t }: Gam
           value: values.length ? Math.min(...values.map(Math.abs)) : 0,
           unit: 'ms',
         },
-        { key: 'sd', labelKey: 'result.sd', value: stdDev(values), unit: 'ms' },
+        { key: 'sd', labelKey: 'result.sd', value: stdDev(values), unit: 'ms' }] as const).map(metric => ({ ...metric })) : []),
         { key: 'hits', labelKey: 'result.validTrials', value: values.length, unit: 'count' },
         {
           key: 'misses',
           labelKey: 'metric.misses',
-          value: rounds - values.length,
+          value: missed,
           unit: 'count',
         },
+        { key: 'wrong', labelKey: 'game.fourkey.wrongPresses', value: extraPressesRef.current, unit: 'count' },
       ],
     });
   }, [finish, rounds]);
@@ -75,9 +82,9 @@ export default function BeatAccuracy({ settings, finish, setHud, sound, t }: Gam
       const now = monotonicNow();
       const index = Math.round((now - firstBeat) / interval);
       if (index < 0 || index >= rounds) return;
-      lastInput.current = method;
+      inputs.current.add(method);
       if (consumedRef.current.has(index)) {
-        missesRef.current += 1;
+        extraPressesRef.current += 1;
         sound.miss();
         setFlash('miss');
       } else {
@@ -91,7 +98,6 @@ export default function BeatAccuracy({ settings, finish, setHud, sound, t }: Gam
           sound.hit();
           setFlash('hit');
         } else {
-          missesRef.current += 1;
           sound.miss();
           setFlash('miss');
         }
@@ -117,7 +123,12 @@ export default function BeatAccuracy({ settings, finish, setHud, sound, t }: Gam
     const stop = startRafLoop((now) => {
       const sweepStart = firstBeat - interval / 2;
       const elapsed = now - sweepStart;
-      const position = (((elapsed / interval) % 1) + 1) % 1;
+      const position = elapsed <= 0 ? 0 : elapsed >= rounds * interval ? 1 : (elapsed / interval) % 1;
+      const elapsedBeats = Math.min(rounds, Math.max(0, Math.floor((now - firstBeat - HIT_WINDOW_MS) / interval) + 1));
+      if (elapsedBeats !== elapsedBeatsRef.current) {
+        elapsedBeatsRef.current = elapsedBeats;
+        setRemainingBeats(rounds - elapsedBeats);
+      }
       if (markerRef.current) {
         markerRef.current.style.left = `${(position * 100).toFixed(2)}%`;
       }
@@ -152,8 +163,6 @@ export default function BeatAccuracy({ settings, finish, setHud, sound, t }: Gam
     return false;
   });
 
-  const remainingBeats = Math.max(0, rounds - hits);
-
   return (
     <div className="flex min-h-[320px] select-none flex-col items-center justify-center gap-5">
       <p className="text-sm text-muted">{t('game.beat.hint')}</p>
@@ -180,6 +189,7 @@ export default function BeatAccuracy({ settings, finish, setHud, sound, t }: Gam
         />
         <span
           ref={markerRef}
+          data-testid="beat-marker"
           className={cn('absolute inset-y-0 w-[3px] -translate-x-1/2 rounded-full')}
           style={{
             left: '0%',
@@ -204,7 +214,7 @@ export default function BeatAccuracy({ settings, finish, setHud, sound, t }: Gam
           <div className="text-[11px] text-muted">{t('game.beat.lastError')}</div>
         </div>
         <div>
-          <div className="text-2xl font-bold tabular">{remainingBeats}</div>
+          <div className="text-2xl font-bold tabular" data-testid="beats-remaining">{remainingBeats}</div>
           <div className="text-[11px] text-muted">{t('game.beat.left')}</div>
         </div>
       </div>

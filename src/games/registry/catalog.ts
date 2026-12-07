@@ -37,7 +37,7 @@ const base = {
   status: 'playable' as const,
   rankingSupported: true,
   rankProvisional: true,
-  rulesVersion: '1.0.0',
+  rulesVersion: '1.1.0',
   gameVersion: '1.0.0',
   addedAt: '2026-12-05',
 };
@@ -84,6 +84,8 @@ export const GAME_CATALOG: GameDefinition[] = [
   {
     ...base,
     id: 'beat',
+    rulesVersion: '1.2.0',
+    gameVersion: '1.0.1',
     slug: 'beat-accuracy',
     nameKey: 'game.beat.name',
     taglineKey: 'game.beat.tagline',
@@ -105,6 +107,7 @@ export const GAME_CATALOG: GameDefinition[] = [
   {
     ...base,
     id: 'memory',
+    rulesVersion: '1.4.0',
     slug: 'visual-memory',
     nameKey: 'game.memory.name',
     taglineKey: 'game.memory.tagline',
@@ -119,6 +122,7 @@ export const GAME_CATALOG: GameDefinition[] = [
       select('rounds', 'setting.rounds', '6', [option('6', 'option.6'), option('10', 'option.10')]),
       select('grid', 'setting.grid', '4', [option('4', 'option.grid4'), option('5', 'option.grid5')]),
     ],
+    // Reference weights normalized by rankRuleForGame to each condition's maximum.
     rankThresholds: bands([6, 10, 13, 16, 19, 22, 25, 28]),
     accent: categoryAccent('MEMORY'),
     preview: { glyph: '▦', pattern: 'grid' },
@@ -144,6 +148,7 @@ export const GAME_CATALOG: GameDefinition[] = [
   {
     ...base,
     id: 'choice',
+    rulesVersion: '1.2.0',
     slug: 'choice-reaction',
     nameKey: 'game.choice.name',
     taglineKey: 'game.choice.tagline',
@@ -162,6 +167,8 @@ export const GAME_CATALOG: GameDefinition[] = [
   {
     ...base,
     id: 'fourkey',
+    rulesVersion: '1.2.0',
+    gameVersion: '1.0.1',
     slug: 'four-key-accuracy',
     nameKey: 'game.fourkey.name',
     taglineKey: 'game.fourkey.tagline',
@@ -183,6 +190,7 @@ export const GAME_CATALOG: GameDefinition[] = [
   {
     ...base,
     id: 'command',
+    rulesVersion: '1.3.0',
     slug: 'command-input',
     nameKey: 'game.command.name',
     taglineKey: 'game.command.tagline',
@@ -222,6 +230,7 @@ export const GAME_CATALOG: GameDefinition[] = [
   {
     ...base,
     id: 'route',
+    rulesVersion: '1.3.0',
     slug: 'route-planning',
     nameKey: 'game.route.name',
     taglineKey: 'game.route.tagline',
@@ -240,6 +249,7 @@ export const GAME_CATALOG: GameDefinition[] = [
   {
     ...base,
     id: 'search',
+    rulesVersion: '1.4.0',
     slug: 'visual-search',
     nameKey: 'game.search.name',
     taglineKey: 'game.search.tagline',
@@ -261,6 +271,7 @@ export const GAME_CATALOG: GameDefinition[] = [
   {
     ...base,
     id: 'shape',
+    rulesVersion: '1.3.0',
     slug: 'shape-matching',
     nameKey: 'game.shape.name',
     taglineKey: 'game.shape.tagline',

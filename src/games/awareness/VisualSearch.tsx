@@ -1,31 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { GameRuntimeProps } from '@/games/registry';
 import { settingNumber } from '@/games/registry';
-import { inputMethodFromPointer } from '@/core/input/device';
+import { inputMethodFromPointer, InputTracker } from '@/core/input/device';
 import { monotonicNow } from '@/core/timing/clock';
-import { throughput } from '@/core/scoring/stats';
+import { cpmScoringTime, throughput } from '@/core/scoring/stats';
 import type { InputMethod } from '@/core/types';
-import { pick, randomInt } from '@/games/shared/gameUtils';
-import { ShapeGlyph, type ShapeKind } from '@/games/shared/ShapeGlyph';
+import { ShapeGlyph } from '@/games/shared/ShapeGlyph';
 import { cn } from '@/utils/cn';
 
-const KINDS: ShapeKind[] = ['circle', 'square', 'triangle', 'diamond', 'hex', 'star'];
-
-interface SearchPuzzle {
-  cells: ShapeKind[];
-  oddIndex: number;
-}
-
-function makePuzzle(cellCount: number): SearchPuzzle {
-  const majority = pick(KINDS);
-  let odd = pick(KINDS);
-  while (odd === majority) odd = pick(KINDS);
-  const oddIndex = randomInt(0, cellCount - 1);
-  const cells = Array.from({ length: cellCount }, (_, index) =>
-    index === oddIndex ? odd : majority,
-  );
-  return { cells, oddIndex };
-}
+import { makeSearchPuzzle as makePuzzle } from '@/games/shared/puzzleGenerators';
+type SearchPuzzle = ReturnType<typeof makePuzzle>;
 
 export default function VisualSearch({ settings, finish, setHud, sound, t }: GameRuntimeProps) {
   const rounds = settingNumber(settings, 'rounds', 10);
@@ -35,10 +19,10 @@ export default function VisualSearch({ settings, finish, setHud, sound, t }: Gam
   const [puzzle, setPuzzle] = useState<SearchPuzzle>(() => makePuzzle(cellCount));
   const [wrongIndex, setWrongIndex] = useState<number | null>(null);
   const shownAt = useRef(monotonicNow());
-  const stats = useRef({ correct: 0, wrong: 0, sumRt: 0 });
+  const stats = useRef({ correct: 0, wrong: 0, scoreTime: 0, sumRt: 0 });
   const waiting = useRef(false);
   const finished = useRef(false);
-  const lastInput = useRef<InputMethod | undefined>(undefined);
+  const inputs = useRef(new InputTracker());
   const timers = useRef<number[]>([]);
 
   useEffect(() => {
@@ -76,12 +60,12 @@ export default function VisualSearch({ settings, finish, setHud, sound, t }: Gam
     const { correct, wrong, sumRt } = stats.current;
     const answered = correct + wrong;
     finish({
-      score: throughput(correct, sumRt),
+      score: throughput(correct, stats.current.scoreTime),
       unit: 'cpm',
       lowerIsBetter: false,
       validTrials: correct,
       invalidTrials: wrong,
-      inputMethod: lastInput.current,
+      inputMethod: inputs.current.primary(),
       metrics: [
         { key: 'correct', labelKey: 'metric.correct', value: correct, unit: 'count' },
         { key: 'misses', labelKey: 'metric.misses', value: wrong, unit: 'count' },
@@ -103,42 +87,37 @@ export default function VisualSearch({ settings, finish, setHud, sound, t }: Gam
 
   const select = (index: number, method: InputMethod) => {
     if (waiting.current || finished.current) return;
+    waiting.current = true;
+    inputs.current.add(method);
     const rt = monotonicNow() - shownAt.current;
     stats.current.sumRt += rt;
-    if (index === puzzle.oddIndex) {
-      waiting.current = true;
-      lastInput.current = method;
+    const correct = index === puzzle.oddIndex;
+    stats.current.scoreTime += cpmScoringTime(rt, correct);
+    if (correct) {
       stats.current.correct += 1;
       sound.hit();
-      setHud({
-        scoreLabel: 'CPM',
-        scoreValue: String(stats.current.correct),
-        statusKey: 'game.search.correct',
-        trialIndex: Math.min(round + 1, rounds),
-        trialTotal: rounds,
-      });
-      timers.current.push(
-        window.setTimeout(() => {
-          if (round + 1 >= rounds) complete();
-          else setRound((value) => value + 1);
-        }, 320),
-      );
     } else {
       stats.current.wrong += 1;
       setWrongIndex(index);
       sound.miss();
-      setHud({
-        scoreLabel: 'CPM',
-        scoreValue: String(stats.current.correct),
-        statusKey: 'game.search.wrong',
-      });
-      timers.current.push(window.setTimeout(() => setWrongIndex(null), 240));
     }
+    setHud({
+      scoreLabel: 'CPM',
+      scoreValue: String(stats.current.correct),
+      statusKey: correct ? 'game.search.correct' : 'game.search.wrong',
+      trialIndex: Math.min(round + 1, rounds),
+      trialTotal: rounds,
+    });
+    timers.current.push(window.setTimeout(() => {
+      if (round + 1 >= rounds) complete();
+      else setRound((value) => value + 1);
+    }, 320));
   };
 
   return (
     <div className="flex min-h-[340px] select-none flex-col items-center justify-center gap-3">
       <div
+        data-testid="search-grid" data-round={round + 1}
         className="grid gap-1.5"
         style={{
           gridTemplateColumns: `repeat(${grid}, minmax(0, 1fr))`,

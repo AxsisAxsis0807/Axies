@@ -1,75 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { GameRuntimeProps } from '@/games/registry';
 import { settingNumber } from '@/games/registry';
-import { inputMethodFromPointer } from '@/core/input/device';
+import { inputMethodFromPointer, InputTracker } from '@/core/input/device';
 import { monotonicNow } from '@/core/timing/clock';
-import { throughput } from '@/core/scoring/stats';
+import { cpmScoringTime, throughput } from '@/core/scoring/stats';
 import type { InputMethod } from '@/core/types';
-import { pick, randomInt, shuffle } from '@/games/shared/gameUtils';
-import { SHAPE_COLORS, ShapeGlyph, type ShapeKind } from '@/games/shared/ShapeGlyph';
+import { ShapeGlyph } from '@/games/shared/ShapeGlyph';
 import { cn } from '@/utils/cn';
 
-const KINDS: ShapeKind[] = ['circle', 'square', 'triangle', 'diamond', 'hex', 'star'];
-const ROTATIONS = [0, 45, 90, 135];
-
-interface ShapeSpec {
-  kind: ShapeKind;
-  color: string;
-  rotation: number;
-}
-
-interface Option {
-  id: string;
-  shapes: ShapeSpec[];
-  correct: boolean;
-}
-
-interface MatchPuzzle {
-  target: ShapeSpec[];
-  options: Option[];
-}
-
-function makeShape(): ShapeSpec {
-  return { kind: pick(KINDS), color: pick(SHAPE_COLORS), rotation: pick(ROTATIONS) };
-}
-
-function mutate(spec: ShapeSpec): ShapeSpec {
-  switch (randomInt(0, 2)) {
-    case 0: {
-      let kind = pick(KINDS);
-      while (kind === spec.kind) kind = pick(KINDS);
-      return { ...spec, kind };
-    }
-    case 1: {
-      let color = pick(SHAPE_COLORS);
-      while (color === spec.color) color = pick(SHAPE_COLORS);
-      return { ...spec, color };
-    }
-    default: {
-      let rotation = pick(ROTATIONS);
-      while (rotation === spec.rotation) rotation = pick(ROTATIONS);
-      return { ...spec, rotation };
-    }
-  }
-}
-
-function makePuzzle(): MatchPuzzle {
-  const count = randomInt(2, 3);
-  const target = Array.from({ length: count }, () => makeShape());
-  const options: Option[] = [{ id: 'correct', shapes: target.map((shape) => ({ ...shape })), correct: true }];
-  const seen = new Set([JSON.stringify(target)]);
-  while (options.length < 4) {
-    const index = randomInt(0, target.length - 1);
-    const mutated = target.map((shape, shapeIndex) =>
-      shapeIndex === index ? mutate(shape) : { ...shape },
-    );
-    const key = JSON.stringify(mutated);
-    if (seen.has(key)) continue;
-    seen.add(key);
-    options.push({ id: `option-${options.length}`, shapes: mutated, correct: false });
-  }
-  return { target, options: shuffle(options) };
-}
+import { makeMatchPuzzle as makePuzzle, type MatchOption as Option, type MatchPuzzle, type ShapeSpec } from '@/games/shared/puzzleGenerators';
 
 function ShapeRow({ shapes, size = 26 }: { shapes: ShapeSpec[]; size?: number }) {
   return (
@@ -93,10 +32,10 @@ export default function ShapeMatching({ settings, finish, setHud, sound, t }: Ga
   const [puzzle, setPuzzle] = useState<MatchPuzzle>(() => makePuzzle());
   const [feedback, setFeedback] = useState<'hit' | 'miss' | null>(null);
   const shownAt = useRef(monotonicNow());
-  const stats = useRef({ correct: 0, wrong: 0, sumRt: 0 });
+  const stats = useRef({ correct: 0, wrong: 0, scoreTime: 0, sumRt: 0 });
   const waiting = useRef(false);
   const finished = useRef(false);
-  const lastInput = useRef<InputMethod | undefined>(undefined);
+  const inputs = useRef(new InputTracker());
   const timers = useRef<number[]>([]);
 
   useEffect(() => {
@@ -134,12 +73,12 @@ export default function ShapeMatching({ settings, finish, setHud, sound, t }: Ga
     const { correct, wrong, sumRt } = stats.current;
     const answered = correct + wrong;
     finish({
-      score: throughput(correct, sumRt),
+      score: throughput(correct, stats.current.scoreTime),
       unit: 'cpm',
       lowerIsBetter: false,
       validTrials: correct,
       invalidTrials: wrong,
-      inputMethod: lastInput.current,
+      inputMethod: inputs.current.primary(),
       metrics: [
         { key: 'correct', labelKey: 'metric.correct', value: correct, unit: 'count' },
         { key: 'misses', labelKey: 'metric.misses', value: wrong, unit: 'count' },
@@ -162,8 +101,10 @@ export default function ShapeMatching({ settings, finish, setHud, sound, t }: Ga
   const select = (option: Option, method: InputMethod) => {
     if (waiting.current || finished.current) return;
     waiting.current = true;
-    lastInput.current = method;
-    stats.current.sumRt += monotonicNow() - shownAt.current;
+    inputs.current.add(method);
+    const rt = monotonicNow() - shownAt.current;
+    stats.current.sumRt += rt;
+    stats.current.scoreTime += cpmScoringTime(rt, option.correct);
     if (option.correct) {
       stats.current.correct += 1;
       sound.hit();
@@ -182,10 +123,10 @@ export default function ShapeMatching({ settings, finish, setHud, sound, t }: Ga
 
   return (
     <div className="flex min-h-[340px] select-none flex-col items-center justify-center gap-5">
-      <div className="rounded-xl border border-line px-6 py-4" style={{ backgroundColor: 'var(--c-bg)' }}>
+      <div data-testid="shape-target" className="rounded-xl border border-line px-6 py-4" style={{ backgroundColor: 'var(--c-bg)' }}>
         <ShapeRow shapes={puzzle.target} size={30} />
       </div>
-      <div className="grid w-full max-w-md grid-cols-2 gap-2">
+      <div data-testid="shape-options" data-round={round + 1} className="grid w-full max-w-md grid-cols-2 gap-2">
         {puzzle.options.map((option) => (
           <button
             key={option.id}

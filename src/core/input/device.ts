@@ -34,7 +34,7 @@ export class InputTracker {
 
   primary(): RecordedInputMethod {
     if (this.methods.size === 0) return 'unknown';
-    if (this.methods.size > 1) return 'unknown';
+    if (this.methods.size > 1) return 'mixed';
     return [...this.methods][0] ?? 'unknown';
   }
 

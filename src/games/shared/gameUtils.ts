@@ -31,6 +31,8 @@ export function useGlobalKeydown(handler: (event: KeyboardEvent) => boolean | vo
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
+      if (event.defaultPrevented || event.isComposing || event.ctrlKey || event.metaKey || event.altKey) return;
+      if (document.querySelector('[role="dialog"][aria-modal="true"]')) return;
       if (
         target &&
         (target.tagName === 'INPUT' ||

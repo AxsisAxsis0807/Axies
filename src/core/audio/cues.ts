@@ -45,6 +45,7 @@ export function playCue(name: CueName, options: { enabled: boolean; volume: numb
     oscillator.type = cue.type;
     oscillator.frequency.value = cue.freq;
     gain.gain.value = cue.gain * Math.min(1, Math.max(0, options.volume));
+    oscillator.onended = () => { oscillator.disconnect(); gain.disconnect(); };
     oscillator.connect(gain);
     gain.connect(ctx.destination);
     const start = ctx.currentTime;

@@ -8,39 +8,20 @@ import {
   type ReactNode,
 } from 'react';
 import { en, type MessageKey } from '@/locales/en';
-import { ja } from '@/locales/ja';
+import { getLoadedCatalog, loadCatalog, type Catalog } from '@/locales/loadCatalog';
 import { useAppData } from '@/core/storage/AppDataContext';
 
-export type Locale = 'en' | 'ja';
+import { detectLocale, resolveLocale, localeDirection, type Locale } from './localeConfig';
 
-export const LOCALES: { id: Locale; label: string }[] = [
-  { id: 'en', label: 'English' },
-  { id: 'ja', label: '日本語' },
-];
-
-const CATALOGS: Record<Locale, Record<MessageKey, string>> = { en, ja };
-
-export function detectLocale(): Locale {
-  if (typeof navigator === 'undefined') return 'en';
-  const candidates = [navigator.language, ...(navigator.languages ?? [])];
-  for (const candidate of candidates) {
-    if (candidate?.toLowerCase().startsWith('ja')) return 'ja';
-    if (candidate?.toLowerCase().startsWith('en')) return 'en';
-  }
-  return 'en';
-}
-
-export function resolveLocale(preference: string, systemLocale: Locale): Locale {
-  if (preference === 'en' || preference === 'ja') return preference;
-  return systemLocale;
-}
+export { detectLocale, resolveLocale, LOCALES } from './localeConfig';
+export type { Locale } from './localeConfig';
 
 export function translate(
   locale: Locale,
   key: MessageKey,
   vars?: Record<string, string | number>,
 ): string {
-  const raw = CATALOGS[locale][key] ?? en[key] ?? key;
+  const raw = getLoadedCatalog(locale)?.[key] ?? en[key] ?? key;
   if (!vars) return raw;
   return raw.replace(/\{(\w+)\}/g, (match, name: string) => {
     const value = vars[name];
@@ -69,10 +50,36 @@ export function I18nProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener('languagechange', onLanguageChange);
   }, []);
 
-  const locale = resolveLocale(settings.language, systemLocale);
+  const requestedLocale = resolveLocale(settings.language, systemLocale);
+  const [active, setActive] = useState<{ locale: Locale; catalog: Catalog } | null>(() => {
+    const catalog = getLoadedCatalog(requestedLocale);
+    return catalog ? { locale: requestedLocale, catalog } : null;
+  });
+  const [loadError, setLoadError] = useState(false);
+  const [retry, setRetry] = useState(0);
+  const locale = active?.locale ?? 'en';
+
+  useEffect(() => {
+    let current = true;
+    setLoadError(false);
+    const cached = getLoadedCatalog(requestedLocale);
+    if (cached) {
+      setActive((previous) => previous?.locale === requestedLocale ? previous : { locale: requestedLocale, catalog: cached });
+    } else {
+      void loadCatalog(requestedLocale).then((catalog) => {
+        if (current) setActive({ locale: requestedLocale, catalog });
+      }).catch(() => {
+        if (!current) return;
+        setLoadError(true);
+        setActive((previous) => previous ?? { locale: 'en', catalog: en });
+      });
+    }
+    return () => { current = false; };
+  }, [requestedLocale, retry]);
 
   useEffect(() => {
     document.documentElement.lang = locale;
+    document.documentElement.dir = localeDirection(locale);
   }, [locale]);
 
   const t = useCallback(
@@ -123,7 +130,16 @@ export function I18nProvider({ children }: { children: ReactNode }) {
     [locale, systemLocale, t, formatNumber, formatDate, formatDateTime],
   );
 
-  return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
+  if (!active) return <div role="status" aria-busy="true" aria-label={en['common.loading']} className="grid min-h-dvh place-items-center bg-bg text-ink"><span className="animate-pulse font-semibold">AXIES</span></div>;
+  return (
+    <I18nContext.Provider value={value}>
+      {loadError ? <div role="alert" className="flex flex-wrap items-center justify-center gap-2 border-b border-line bg-card p-2 text-sm text-ink">
+        <span>{t('common.loadErrorBody')}</span>
+        <button type="button" className="rounded-control border border-line px-3 py-2" onClick={() => setRetry((value) => value + 1)}>{t('common.tryAgain')}</button>
+      </div> : null}
+      {children}
+    </I18nContext.Provider>
+  );
 }
 
 export function useI18n(): I18nValue {

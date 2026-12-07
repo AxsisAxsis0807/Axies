@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { GameRuntimeProps } from '@/games/registry';
 import { settingNumber } from '@/games/registry';
-import { inputMethodFromPointer } from '@/core/input/device';
+import { inputMethodFromPointer, InputTracker } from '@/core/input/device';
 import { monotonicNow, startRafLoop } from '@/core/timing/clock';
 import { roundTo } from '@/core/scoring/stats';
 import type { InputMethod } from '@/core/types';
@@ -18,8 +18,10 @@ export default function TapSpeed({ settings, finish, setHud, sound, t }: GameRun
   const startedAt = useRef(monotonicNow());
   const endAt = useRef(startedAt.current + durationMs);
   const finished = useRef(false);
-  const lastInput = useRef<InputMethod | undefined>(undefined);
+  const inputs = useRef(new InputTracker());
   const lastHudAt = useRef(0);
+  const flashTimer = useRef<number | null>(null);
+  useEffect(() => () => { if (flashTimer.current !== null) window.clearTimeout(flashTimer.current); }, []);
 
   const complete = useCallback(() => {
     if (finished.current) return;
@@ -32,7 +34,7 @@ export default function TapSpeed({ settings, finish, setHud, sound, t }: GameRun
       lowerIsBetter: false,
       validTrials: tapsRef.current,
       invalidTrials: 0,
-      inputMethod: lastInput.current,
+      inputMethod: inputs.current.primary(),
       metrics: [
         { key: 'taps', labelKey: 'metric.taps', value: tapsRef.current, unit: 'count' },
         { key: 'duration', labelKey: 'metric.duration', value: elapsedSec, unit: 'sec' },
@@ -70,10 +72,11 @@ export default function TapSpeed({ settings, finish, setHud, sound, t }: GameRun
     (method: InputMethod) => {
       if (finished.current || monotonicNow() >= endAt.current) return;
       tapsRef.current += 1;
-      lastInput.current = method;
+      inputs.current.add(method);
       setTaps(tapsRef.current);
       setPressed(true);
-      window.setTimeout(() => setPressed(false), 80);
+      if (flashTimer.current !== null) window.clearTimeout(flashTimer.current);
+      flashTimer.current = window.setTimeout(() => setPressed(false), 80);
       sound.hit();
       setHud({ scoreLabel: 'TPS', scoreValue: String(tapsRef.current), progress: 1 - Math.max(0, endAt.current - monotonicNow()) / durationMs });
     },
@@ -99,7 +102,7 @@ export default function TapSpeed({ settings, finish, setHud, sound, t }: GameRun
       </div>
       <button
         type="button"
-        aria-label="Tap as fast as you can"
+        aria-label={t('game.taps.hint')}
         onPointerDown={(event) => {
           if (event.button !== 0 && event.pointerType === 'mouse') return;
           event.preventDefault();

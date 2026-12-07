@@ -18,7 +18,7 @@ function SideNavLink({ item }: { item: NavItem }) {
       title={t(item.labelKey)}
       className={({ isActive }) =>
         cn(
-          'group relative flex h-10 items-center gap-3 rounded-control px-2.5 text-sm transition-colors duration-150 md:justify-center xl:justify-start',
+          'group relative flex min-h-10 items-center gap-3 rounded-control px-2.5 text-sm transition-colors duration-150 md:justify-center xl:justify-start',
           isActive
             ? 'bg-surface font-medium text-ink'
             : 'text-muted hover:bg-surface hover:text-ink',
@@ -29,13 +29,13 @@ function SideNavLink({ item }: { item: NavItem }) {
         <>
           <span
             className={cn(
-              'absolute left-0 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-r-full',
+              'absolute start-0 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-e-full',
               isActive ? 'bg-accent' : 'bg-transparent',
             )}
             aria-hidden="true"
           />
-          <Icon size={18} aria-hidden="true" />
-          <span className="truncate md:sr-only xl:not-sr-only">{t(item.labelKey)}</span>
+          <Icon size={18} aria-hidden="true" className="shrink-0" />
+          <span className="min-w-0 break-words py-1 md:sr-only xl:not-sr-only">{t(item.labelKey)}</span>
         </>
       )}
     </NavLink>
@@ -81,15 +81,15 @@ export function AppShell() {
   }, [location.pathname]);
 
   return (
-    <div className="min-h-dvh md:pl-[76px] xl:pl-[236px]">
+    <div className="min-h-dvh md:ps-[76px] xl:ps-[236px]">
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[60] focus:rounded-control focus:bg-accent focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-bg"
+        className="sr-only focus:not-sr-only focus:fixed focus:start-3 focus:top-3 focus:z-[60] focus:rounded-control focus:bg-accent focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-bg"
       >
         {t('common.skipToContent')}
       </a>
 
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-[76px] flex-col border-r border-line bg-bg px-2 py-4 md:flex xl:w-[236px] xl:px-3">
+      <aside className="fixed inset-y-0 start-0 z-30 hidden w-[76px] flex-col border-e border-line bg-bg px-2 py-4 md:flex xl:w-[236px] xl:px-3">
         <div className="mb-6 flex items-center justify-center px-1 xl:justify-start xl:px-2">
           <div className="xl:hidden">
             <Logo compact />
@@ -109,7 +109,7 @@ export function AppShell() {
           ))}
         </nav>
 
-        <div className="mt-3 border-t border-line pt-3 text-[10px] leading-relaxed text-muted md:text-center xl:text-left">
+        <div className="mt-3 border-t border-line pt-3 text-[10px] leading-relaxed text-muted md:text-center xl:text-start">
           <span className="hidden xl:block">{t('common.guestMode')}</span>
           <span className="block">v0.3.0</span>
         </div>
@@ -141,6 +141,7 @@ export function AppShell() {
 
       <main
         id="main-content"
+        tabIndex={-1}
         className="mx-auto w-full max-w-content px-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))] pt-4 md:px-6 md:pb-10 md:pt-8 lg:px-8"
       >
         <Outlet />
@@ -160,13 +161,13 @@ export function AppShell() {
               end={item.end}
               className={({ isActive }) =>
                 cn(
-                  'flex min-h-[52px] flex-col items-center justify-center gap-0.5 rounded-control px-1 py-1 text-[10px]',
+                  'flex min-h-[52px] min-w-0 flex-col items-center justify-center gap-0.5 rounded-control px-1 py-1 text-[10px]',
                   isActive ? 'text-accent' : 'text-muted',
                 )
               }
             >
               <Icon size={19} aria-hidden="true" />
-              <span className="max-w-full truncate">{t(item.labelKey)}</span>
+              <span className="max-w-full break-words text-center leading-tight">{t(item.labelKey)}</span>
             </NavLink>
           );
         })}

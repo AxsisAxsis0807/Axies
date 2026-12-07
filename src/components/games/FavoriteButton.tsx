@@ -1,3 +1,4 @@
+import { useRef, useState } from 'react';
 import { Star } from 'lucide-react';
 import { useI18n } from '@/core/i18n';
 import { useAppData } from '@/core/storage/AppDataContext';
@@ -19,6 +20,8 @@ export function FavoriteButton({
   const { t } = useI18n();
   const { push } = useToast();
   const isFavorite = favorites.includes(gameId);
+  const pending = useRef(false);
+  const [saving, setSaving] = useState(false);
 
   return (
     <button
@@ -26,11 +29,21 @@ export function FavoriteButton({
       aria-pressed={isFavorite}
       aria-label={t(isFavorite ? 'card.favoriteRemove' : 'card.favoriteAdd', { name: gameName })}
       title={t(isFavorite ? 'card.favoriteRemove' : 'card.favoriteAdd', { name: gameName })}
-      onClick={(event) => {
+      aria-busy={saving}
+      disabled={saving}
+      onClick={async (event) => {
         event.preventDefault();
         event.stopPropagation();
-        const added = toggleFavorite(gameId);
-        push(t(added ? 'toast.favoriteAdded' : 'toast.favoriteRemoved'));
+        if (pending.current) return;
+        pending.current = true;
+        setSaving(true);
+        try {
+          const result = await toggleFavorite(gameId);
+          push(t(result === 'failed' ? 'toast.storageError' : result === 'added' ? 'toast.favoriteAdded' : 'toast.favoriteRemoved'));
+        } finally {
+          pending.current = false;
+          setSaving(false);
+        }
       }}
       className={cn(
         'inline-flex items-center justify-center rounded-control border transition-colors duration-150',

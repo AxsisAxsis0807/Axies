@@ -24,21 +24,26 @@ const ToastContext = createContext<ToastValue | null>(null);
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<ToastItem[]>([]);
   const counter = useRef(0);
-  const timers = useRef<number[]>([]);
+  const timers = useRef(new Map<number, number>());
 
   const push = useCallback((message: string) => {
     counter.current += 1;
     const id = counter.current;
     setItems((prev) => [...prev.slice(-2), { id, message }]);
     const timer = window.setTimeout(() => {
+      timers.current.delete(id);
       setItems((prev) => prev.filter((item) => item.id !== id));
     }, 3200);
-    timers.current.push(timer);
+    timers.current.set(id, timer);
+    // At most three visible toasts; cancel timers for evicted entries as well.
+    for (const [key, timeout] of timers.current) {
+      if (key <= id - 3) { window.clearTimeout(timeout); timers.current.delete(key); }
+    }
   }, []);
 
   useEffect(() => {
     const current = timers.current;
-    return () => current.forEach((timer) => window.clearTimeout(timer));
+    return () => { current.forEach((timer) => window.clearTimeout(timer)); current.clear(); };
   }, []);
 
   const value = useMemo(() => ({ push }), [push]);

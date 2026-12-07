@@ -1,10 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { GameRuntimeProps } from '@/games/registry';
 import { settingNumber } from '@/games/registry';
-import { inputMethodFromPointer } from '@/core/input/device';
+import { InputTracker } from '@/core/input/device';
 import { mean, stdDev } from '@/core/scoring/stats';
 import { monotonicNow } from '@/core/timing/clock';
-import type { InputMethod } from '@/core/types';
 import { randomInt } from '@/games/shared/gameUtils';
 
 interface Target {
@@ -35,7 +34,7 @@ export default function TargetRush({ settings, finish, setHud, sound, t }: GameR
   const misses = useRef(0);
   const shownAt = useRef<number>(monotonicNow());
   const finished = useRef(false);
-  const lastInput = useRef<InputMethod | undefined>(undefined);
+  const inputs = useRef(new InputTracker());
   const [lastMs, setLastMs] = useState<number | null>(null);
 
   const complete = useCallback(() => {
@@ -48,7 +47,7 @@ export default function TargetRush({ settings, finish, setHud, sound, t }: GameR
       lowerIsBetter: true,
       validTrials: values.length,
       invalidTrials: misses.current,
-      inputMethod: lastInput.current,
+      inputMethod: inputs.current.primary(),
       metrics: [
         { key: 'average', labelKey: 'result.average', value: mean(values), unit: 'ms' },
         { key: 'best', labelKey: 'result.best', value: Math.min(...values), unit: 'ms' },
@@ -74,10 +73,10 @@ export default function TargetRush({ settings, finish, setHud, sound, t }: GameR
   const handleHit = (event: React.PointerEvent<HTMLButtonElement>) => {
     event.stopPropagation();
     if (finished.current) return;
-    if (event.button !== 0 && event.pointerType === 'mouse') return;
+    if (!event.isPrimary || (event.button !== 0 && event.pointerType === 'mouse')) return;
     const reaction = monotonicNow() - shownAt.current;
     times.current.push(reaction);
-    lastInput.current = inputMethodFromPointer(event.pointerType);
+    inputs.current.addPointer(event.pointerType);
     setLastMs(Math.round(reaction));
     sound.hit();
     if (times.current.length >= total) {
@@ -99,7 +98,8 @@ export default function TargetRush({ settings, finish, setHud, sound, t }: GameR
         }}
         onPointerDown={(event) => {
           if (finished.current) return;
-          if (event.button !== 0 && event.pointerType === 'mouse') return;
+          if (!event.isPrimary || (event.button !== 0 && event.pointerType === 'mouse')) return;
+          inputs.current.addPointer(event.pointerType);
           misses.current += 1;
           sound.miss();
           setHud({ scoreLabel: 'MS', scoreValue: lastMs === null ? '—' : String(lastMs) });
@@ -107,7 +107,7 @@ export default function TargetRush({ settings, finish, setHud, sound, t }: GameR
       >
         <button
           type="button"
-          aria-label="Target"
+          aria-label={t('game.target.label')}
           onPointerDown={handleHit}
           className="absolute flex h-14 w-14 -translate-x-1/2 -translate-y-1/2 touch-manipulation items-center justify-center rounded-full border-[3px] transition-[left,top] duration-75"
           style={{

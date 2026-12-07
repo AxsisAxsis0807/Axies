@@ -97,6 +97,13 @@ export const en = {
     'AXIES measures your performance on browser-based tests. It cannot correct for device or browser input latency.',
   'footer.repo': 'Repository',
 
+  'library.title': 'Pick a game',
+  'library.subtitle': 'Choose a game and start playing.',
+  'library.search': 'Search games',
+  'library.details': 'Details',
+  'library.detailsFor': 'Details for {name}',
+  'library.advanced': 'More filters',
+
   'home.heroEyebrow': 'THE GAMER SKILL LAB',
   'home.heroTitle1': 'Play. Measure.',
   'home.heroTitle2': 'Master.',
@@ -244,6 +251,8 @@ export const en = {
   'result.retry': 'Run again',
   'result.otherGames': 'Other tests',
   'result.leaderboard': 'This test’s leaderboard',
+  "result.recordLimit": "The 2,000-record limit has been reached. Existing records are preserved; this run was not saved. Export this run separately before leaving.",
+  "result.exportRun": "Export this run only (JSON)",
   'result.saved': 'Saved to this device.',
   'result.saveFailed':
     'This result could not be saved (storage may be full or blocked). It is shown for this session only.',
@@ -255,7 +264,7 @@ export const en = {
   'result.accuracy': 'Accuracy',
   'result.shareCopied': 'Result copied to the clipboard.',
   'result.shareFailed': 'Sharing is not available in this browser.',
-  'result.cardDownloaded': 'Result card downloaded.',
+  "result.cardDownloaded": "Result card download started.",
   'result.shareText': 'AXIES — {game}: {score} {unit} ({rank})',
   'result.square': 'Square 1:1',
   'result.portrait': 'Portrait 9:16',
@@ -361,6 +370,8 @@ export const en = {
   'profile.storageAvailable': 'Available',
   'profile.storageUnavailable': 'Unavailable — results are session-only',
   'profile.recordsCount': '{count} records stored',
+  'profile.journalRecover': "Recover blocked import",
+  'profile.journalRecoveryBody': "Archive the original import journal and remove only the blocked transaction. Saved records and backup remain unchanged. Unsaved edits are discarded. Export the original journal first if needed.",
   'profile.exportData': 'Export JSON',
   'profile.importData': 'Import JSON',
   'profile.importHint': 'Import validates the file and keeps a backup of the current data.',
@@ -371,7 +382,7 @@ export const en = {
   'profile.deleteAction': 'Delete everything',
   'profile.importSuccess': 'Data imported successfully.',
   'profile.importError': 'That file could not be imported. No data was changed.',
-  'profile.exportSuccess': 'Export downloaded.',
+  "profile.exportSuccess": "Export download started.",
   'profile.guestName': 'Player',
 
   'favorites.title': 'Favorites',
@@ -488,7 +499,7 @@ export const en = {
     'All artwork, icons, copy and game rules on AXIES are original. No third-party game assets, audio or code are copied. External library licences apply to their packages only.',
   'about.statusTitle': 'Current status',
   'about.statusBody':
-    'This is the initial foundation release: twelve playable tests, local records, provisional ranks and English/Japanese interfaces. Accounts, global rankings and advertising are intentionally not implemented.',
+    'This is the initial foundation release: twelve playable tests, local records, provisional ranks and multilingual interfaces. Accounts, global rankings and advertising are intentionally not implemented.',
   'about.repoLabel': 'View the repository',
 
   'category.GENERAL.name': 'General',
@@ -578,17 +589,14 @@ export const en = {
 
   'game.beat.name': 'Beat Accuracy',
   'game.beat.tagline': 'Rhythm input precision',
-  'game.beat.description':
-    'Tap in time with a visual beat and measure your average timing error.',
-  'game.beat.rules':
-    'A marker sweeps across a bar and the centre line marks the beat. Press Space, click or tap when the marker reaches the centre. Notes outside the ±180 ms window count as misses. Your score is the mean absolute timing error in milliseconds; lower is better. Audio is not required for this test.',
+  "game.beat.description": "Tap along with a visual beat. Timing errors, missed beats and extra taps affect your score.",
+  "game.beat.rules": "Tap or press Space as the marker crosses the centre. A hit is within ±180 ms. Each missed beat or extra press adds 180 ms to the total error; divide by the number of beats. No hits score 1000 ms, and the score is capped at 1000 ms. Lower is better. Audio is optional.",
 
   'game.memory.name': 'Visual Memory',
   'game.memory.tagline': 'Pattern recall',
   'game.memory.description':
     'Watch cells light up, then select every cell you saw. Measures correct cells across rounds.',
-  'game.memory.rules':
-    'Each round flashes a set of cells one by one. When the grid clears, select every cell that was lit. Selecting a wrong cell counts as a miss. Pattern length grows over the rounds. Your score is the total number of cells recalled correctly.',
+  "game.memory.rules": "Each round flashes cells one by one. When the grid clears, select as many distinct cells as were lit. Each selection uses one attempt, correct or wrong; repeated selections are ignored. The round ends when all attempts are used. Your score is the total number of correct selections. The pattern grows over the rounds.",
 
   'game.taps.name': 'Tap Speed',
   'game.taps.tagline': 'Raw input throughput',
@@ -602,21 +610,20 @@ export const en = {
   'game.choice.description':
     'Choose the direction that matches the arrow. Combines correct answers with response speed.',
   'game.choice.rules':
-    'An arrow appears after a short random delay. Select the matching direction with the buttons or arrow keys. A slow answer times out and counts as incorrect. Your score is correct answers per minute of measured response time; higher is better and wrong answers reduce the score.',
+    'An arrow appears after a short random delay. Select the matching direction with the buttons or arrow keys. A slow answer times out and counts as incorrect. Your score is correct answers per minute of measured response time; higher is better and wrong answers reduce the score. For CPM scoring, each correct answer contributes at least 120 ms and each incorrect answer or timeout at least 2000 ms to the scoring time; longer measured times count in full. Feedback and waiting intervals are excluded.',
 
   'game.fourkey.name': '4-Key Accuracy',
   'game.fourkey.tagline': 'Lane input accuracy',
   'game.fourkey.description':
     'Hit notes in four lanes with D, F, J and K. Optional two-note chords.',
-  'game.fourkey.rules':
-    'Notes fall down four lanes and are judged when they cross the line. Press the lane key (D, F, J, K by default) or tap the lane. A press within ±180 ms of the note is a hit; a wrong lane or missed note is a miss. In chord mode two lanes light up together. Your score is hit accuracy as a percentage; higher is better.',
+  "game.fourkey.rules": "Hit falling notes within ±180 ms using the lane keys (D, F, J, K by default) or touch. Chord mode has two simultaneous notes. Accuracy is hits divided by total notes plus stray presses, multiplied by 100. Misses and stray presses reduce accuracy.",
 
   'game.command.name': 'Command Input',
   'game.command.tagline': 'Motion command execution',
   'game.command.description':
     'Enter arrow sequences cleanly. Measures command accuracy and execution speed.',
   'game.command.rules':
-    'A direction sequence appears. Enter it in order using the arrow keys or the on-screen pad. One wrong direction fails the command and moves on. Your score is completed commands per minute of measured response time; higher is better.',
+    'A direction sequence appears. Enter it in order using the arrow keys or the on-screen pad. One wrong direction fails the command and moves on. Your score is completed commands per minute of measured response time; higher is better. For CPM scoring, each correct answer contributes at least 120 ms and each incorrect answer or timeout at least 2000 ms to the scoring time; longer measured times count in full. Feedback and waiting intervals are excluded.',
 
   'game.start.name': 'Start Reaction',
   'game.start.tagline': 'Race start response',
@@ -630,21 +637,21 @@ export const en = {
   'game.route.description':
     'Compare three labelled routes and choose the one with the smallest total distance.',
   'game.route.rules':
-    'Three routes are drawn with a distance on every segment. Add them up and choose the shortest total. The next puzzle appears immediately. Your score is correct answers per minute of measured response time; higher is better.',
+    'Three routes are drawn with a distance on every segment. Add them up and choose the shortest total. The next puzzle appears immediately. Your score is correct answers per minute of measured response time; higher is better. For CPM scoring, each correct answer contributes at least 120 ms and each incorrect answer or timeout at least 2000 ms to the scoring time; longer measured times count in full. Feedback and waiting intervals are excluded.',
 
   'game.search.name': 'Visual Search',
   'game.search.tagline': 'Finding the odd shape',
   'game.search.description':
     'Find the one shape that differs from the rest. Measures search speed and accuracy.',
   'game.search.rules':
-    'A grid of identical shapes contains exactly one different shape. Select it as quickly as you can. A wrong selection is counted and the round continues with a new grid. Your score is correct finds per minute of measured response time; higher is better.',
+    'A grid of identical shapes contains exactly one different shape. Select it as quickly as you can. A wrong selection is counted and the round continues with a new grid. Your score is correct finds per minute of measured response time; higher is better. For CPM scoring, each correct answer contributes at least 120 ms and each incorrect answer or timeout at least 2000 ms to the scoring time; longer measured times count in full. Feedback and waiting intervals are excluded.',
 
   'game.shape.name': 'Shape Matching',
   'game.shape.tagline': 'Exact visual comparison',
   'game.shape.description':
     'Pick the option that exactly matches the target composition of shapes.',
   'game.shape.rules':
-    'A target composition of two or three shapes is shown. Choose the identical option from four candidates. Options differ by shape, rotation or colour. Your score is correct matches per minute of measured response time; higher is better.',
+    'A target composition of two or three shapes is shown. Choose the identical option from four candidates. Options differ by shape, rotation or colour. Your score is correct matches per minute of measured response time; higher is better. For CPM scoring, each correct answer contributes at least 120 ms and each incorrect answer or timeout at least 2000 ms to the scoring time; longer measured times count in full. Feedback and waiting intervals are excluded.',
 
   'game.reaction.wait': 'Wait for green — do not tap early.',
   'game.reaction.go': 'Tap now.',

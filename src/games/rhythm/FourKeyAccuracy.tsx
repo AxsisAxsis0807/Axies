@@ -3,6 +3,7 @@ import type { GameRuntimeProps } from '@/games/registry';
 import { settingNumber } from '@/games/registry';
 import { useAppData } from '@/core/storage/AppDataContext';
 import { inputMethodFromPointer, keyLabel, normalizeKeyCode } from '@/core/input/device';
+import type { InputMethod, RecordedInputMethod } from '@/core/types';
 import { roundTo } from '@/core/scoring/stats';
 import { monotonicNow, startRafLoop } from '@/core/timing/clock';
 import { useGlobalKeydown } from '@/games/shared/gameUtils';
@@ -11,6 +12,10 @@ import { cn } from '@/utils/cn';
 const HIT_WINDOW_MS = 180;
 const APPROACH_MS = 1100;
 const PLAYFIELD_HEIGHT = 300;
+const PLAYFIELD_BORDER = 1;
+const LINE_BOTTOM = 30;
+const LINE_HEIGHT = 2;
+const NOTE_HEIGHT = 12;
 const NOTE_COUNT = 24;
 
 interface ChartNote {
@@ -29,8 +34,9 @@ function buildChart(bpm: number, chords: boolean, startAt: number): ChartNote[] 
     const lane = Math.floor(Math.random() * 4);
     notes.push({ id: `n${index}`, time, lane, hit: false, missed: false });
     if (chords && index % 4 === 3) {
-      let second = Math.floor(Math.random() * 4);
-      while (second === lane) second = Math.floor(Math.random() * 4);
+      // Sample uniformly from the other three lanes without a retry loop.
+      const offset = Math.floor(Math.random() * 3);
+      const second = offset >= lane ? offset + 1 : offset;
       notes.push({ id: `n${index}b`, time, lane: second, hit: false, missed: false });
     }
   }
@@ -45,8 +51,8 @@ export default function FourKeyAccuracy({ settings, finish, setHud, sound, t }: 
   const [startAt] = useState(() => monotonicNow());
   const [notes] = useState<ChartNote[]>(() => buildChart(bpm, mode === 'chords', startAt));
   const noteEls = useRef(new Map<string, HTMLDivElement>());
+  const inputs = useRef(new Set<InputMethod>());
   const hitsRef = useRef(0);
-  const missedRef = useRef(0);
   const wrongPressesRef = useRef(0);
   const finishedRef = useRef(false);
   const [hits, setHits] = useState(0);
@@ -60,17 +66,21 @@ export default function FourKeyAccuracy({ settings, finish, setHud, sound, t }: 
   const complete = useCallback(() => {
     if (finishedRef.current) return;
     finishedRef.current = true;
-    const accuracy = totalNotes > 0 ? (hitsRef.current / totalNotes) * 100 : 0;
+    // At completion, every unhit note is a miss regardless of render-frame availability.
+    const missed = totalNotes - hitsRef.current;
+    const denominator = totalNotes + wrongPressesRef.current;
+    const accuracy = denominator > 0 ? (hitsRef.current / denominator) * 100 : 0;
     finish({
       score: roundTo(accuracy, 1),
       unit: '%',
       lowerIsBetter: false,
+      inputMethod: inputs.current.size > 1 ? 'mixed' : ([...inputs.current][0] as RecordedInputMethod | undefined),
       validTrials: hitsRef.current,
-      invalidTrials: missedRef.current + wrongPressesRef.current,
+      invalidTrials: missed + wrongPressesRef.current,
       metrics: [
         { key: 'accuracy', labelKey: 'metric.accuracy', value: accuracy, unit: '%' },
         { key: 'hits', labelKey: 'game.fourkey.label', value: hitsRef.current, unit: 'count' },
-        { key: 'misses', labelKey: 'metric.misses', value: missedRef.current, unit: 'count' },
+        { key: 'misses', labelKey: 'metric.misses', value: missed, unit: 'count' },
         {
           key: 'wrong',
           labelKey: 'game.fourkey.wrongPresses',
@@ -87,11 +97,12 @@ export default function FourKeyAccuracy({ settings, finish, setHud, sound, t }: 
         const element = noteEls.current.get(note.id);
         if (!element) continue;
         const remaining = note.time - now;
-        const y = PLAYFIELD_HEIGHT - 30 - (remaining / APPROACH_MS) * PLAYFIELD_HEIGHT;
+        // Position the note centre on the judgement line at exactly zero time error.
+        const lineCenter = PLAYFIELD_HEIGHT - 2 * PLAYFIELD_BORDER - LINE_BOTTOM - LINE_HEIGHT / 2;
+        const y = lineCenter - NOTE_HEIGHT / 2 - (remaining / APPROACH_MS) * PLAYFIELD_HEIGHT;
         element.style.transform = `translateY(${y.toFixed(1)}px)`;
         if (remaining < -HIT_WINDOW_MS && !note.hit && !note.missed) {
           note.missed = true;
-          missedRef.current += 1;
           element.style.opacity = '0';
         }
       }
@@ -105,17 +116,17 @@ export default function FourKeyAccuracy({ settings, finish, setHud, sound, t }: 
 
   const updateHud = useCallback(() => {
     setHud({
-      scoreLabel: 'HITS',
+      scoreLabel: t('game.fourkey.label'),
       scoreValue: String(hitsRef.current),
       statusKey: 'game.fourkey.label',
       detail: `${hitsRef.current}/${totalNotes}`,
       progress: hitsRef.current / totalNotes,
     });
-  }, [setHud, totalNotes]);
+  }, [setHud, totalNotes, t]);
 
   useEffect(() => {
     setHud({
-      scoreLabel: 'HITS',
+      scoreLabel: t('game.fourkey.label'),
       scoreValue: '0',
       statusKey: 'game.fourkey.hint',
       trialIndex: 0,
@@ -125,7 +136,7 @@ export default function FourKeyAccuracy({ settings, finish, setHud, sound, t }: 
     return () => {
       if (flashTimer.current !== null) window.clearTimeout(flashTimer.current);
     };
-  }, [setHud, totalNotes]);
+  }, [setHud, totalNotes, t]);
 
   const judge = useCallback(
     (lane: number, method: 'keyboard' | 'touch' | 'mouse') => {
@@ -160,7 +171,7 @@ export default function FourKeyAccuracy({ settings, finish, setHud, sound, t }: 
       if (flashTimer.current !== null) window.clearTimeout(flashTimer.current);
       flashTimer.current = window.setTimeout(() => setFlashLane(null), 100);
       updateHud();
-      void method;
+      inputs.current.add(method);
     },
     [notes, sound, updateHud],
   );
@@ -201,13 +212,15 @@ export default function FourKeyAccuracy({ settings, finish, setHud, sound, t }: 
             )}
             style={{
               height: PLAYFIELD_HEIGHT,
+              boxSizing: 'border-box',
+              borderWidth: PLAYFIELD_BORDER,
               backgroundColor: 'var(--c-bg)',
               touchAction: 'manipulation',
             }}
           >
             <span
-              className="absolute inset-x-0 bottom-[30px] h-[2px]"
-              style={{ backgroundColor: 'var(--c-muted)' }}
+              className="absolute inset-x-0"
+              style={{ bottom: LINE_BOTTOM, height: LINE_HEIGHT, backgroundColor: 'var(--c-muted)' }}
               aria-hidden="true"
             />
             <span className="absolute inset-x-0 bottom-1 text-center text-[10px] text-muted">
@@ -218,13 +231,15 @@ export default function FourKeyAccuracy({ settings, finish, setHud, sound, t }: 
               .map((note) => (
                 <div
                   key={note.id}
+                  data-testid="falling-note"
                   ref={(element) => {
                     if (element) noteEls.current.set(note.id, element);
                     else noteEls.current.delete(note.id);
                   }}
-                  className="absolute left-1 right-1 h-3 rounded-[3px]"
+                  className="absolute left-1 right-1 rounded-[3px]"
                   style={{
                     top: 0,
+                    height: NOTE_HEIGHT,
                     transform: 'translateY(-40px)',
                     backgroundColor: 'var(--c-accent)',
                     willChange: 'transform',

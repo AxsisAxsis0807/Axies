@@ -11,7 +11,7 @@ export function Card({
   className?: string;
   as?: 'div' | 'article' | 'section' | 'li';
 }) {
-  return <Tag className={cn('rounded-card border border-line bg-card', className)}>{children}</Tag>;
+  return <Tag className={cn('min-w-0 rounded-card border border-line bg-card', className)}>{children}</Tag>;
 }
 
 type BadgeTone = 'neutral' | 'accent' | 'success' | 'warning' | 'danger';
@@ -133,15 +133,15 @@ export function Select({
   ...rest
 }: SelectHTMLAttributes<HTMLSelectElement> & { label: string; id: string; children: ReactNode }) {
   return (
-    <div className="space-y-1.5">
+    <div className="min-w-0 space-y-1.5">
       <label htmlFor={id} className="block text-xs font-medium text-muted">
         {label}
       </label>
-      <div className="relative">
+      <div className="relative min-w-0">
         <select
           id={id}
           className={cn(
-            'h-11 w-full appearance-none rounded-control border border-line bg-card px-3 pr-9 text-sm text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent',
+            'h-11 min-w-0 w-full max-w-full appearance-none rounded-control border border-line bg-card ps-3 pe-9 text-sm text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent',
             className,
           )}
           {...rest}
@@ -151,7 +151,7 @@ export function Select({
         <ChevronDown
           size={16}
           aria-hidden="true"
-          className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-muted"
+          className="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2 text-muted"
         />
       </div>
     </div>
