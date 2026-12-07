@@ -220,3 +220,34 @@ test('a stale reset cannot report success or discard a newer profile', async ({ 
     expect(await other.evaluate(() => JSON.parse(localStorage.getItem('axies.state.v1')!).profile.displayName)).toBe('Newer profile');
   } finally { await other.close(); }
 });
+
+test('language becomes active only after its coordinated write succeeds', async ({ page }) => {
+  await page.goto('/settings');
+  const picker = page.locator('#settings-language');
+  await picker.selectOption('en');
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('axies.state.v1') ?? '{}').settings?.language)).toBe('en');
+  await expect(picker).toBeEnabled();
+  const supported = await page.evaluate(() => Boolean(navigator.locks?.request));
+  test.skip(!supported, 'Web Locks contention test; IndexedDB fallback is covered separately');
+  try {
+    await page.evaluate(() => new Promise<void>(resolve => {
+      void navigator.locks.request('axies.state.write.v1', async () => {
+        const release = new Promise<void>(done => { Object.assign(window, { axiesLanguageRelease: done }); });
+        resolve();
+        await release;
+      });
+    }));
+    await picker.selectOption('fr');
+    await expect(picker).toBeDisabled();
+    expect(await page.locator('html').getAttribute('lang')).toBe('en');
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('axies.state.v1')!).settings.language)).toBe('en');
+    await page.evaluate(() => (window as unknown as { axiesLanguageRelease: () => void }).axiesLanguageRelease());
+    await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('axies.state.v1')!).settings.language)).toBe('fr');
+    await page.reload();
+    await expect(picker).toHaveValue('fr');
+    await expect(page.locator('html')).toHaveAttribute('lang', 'fr');
+  } finally {
+    await page.evaluate(() => (window as unknown as { axiesLanguageRelease?: () => void }).axiesLanguageRelease?.());
+  }
+});

@@ -111,6 +111,7 @@ export default function SettingsPage() {
     settings,
     records,
     updateSettings,
+    setLanguage,
     resetSettings,
     setGameSettings,
     exportData,
@@ -123,6 +124,8 @@ export default function SettingsPage() {
   const { push } = useToast();
   const gamepad = useGamepadStatus();
   const [deleteOpen, setDeleteOpen] = useState(false);
+  const [languageSaving, setLanguageSaving] = useState(false);
+  const languagePending = useRef(false);
   const [keyError, setKeyError] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
 
@@ -215,7 +218,20 @@ export default function SettingsPage() {
             id="settings-language"
             label={t('settings.language')}
             value={settings.language}
-            onChange={(event) => updateSettings({ language: event.target.value as LanguagePreference })}
+            disabled={languageSaving}
+            aria-busy={languageSaving}
+            onChange={async (event) => {
+              if (languagePending.current) return;
+              const language = event.target.value as LanguagePreference;
+              languagePending.current = true;
+              setLanguageSaving(true);
+              try {
+                if (!await setLanguage(language)) push(t('toast.storageError'));
+              } finally {
+                languagePending.current = false;
+                setLanguageSaving(false);
+              }
+            }}
           >
             <option value="system">{t('settings.languageSystem')}</option>
             {LOCALES.map((item) => (

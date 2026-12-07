@@ -44,6 +44,7 @@ interface AppDataValue {
   recoveredFromBackup: boolean;
   backupAvailable: boolean;
   updateSettings: (patch: Partial<Settings>) => void;
+  setLanguage: (language: Settings['language']) => Promise<boolean>;
   resetSettings: () => Promise<boolean>;
   setGameSettings: (gameId: string, settings: GameSettings) => void;
   saveProfile: (profile: Profile) => Promise<boolean>;
@@ -166,6 +167,20 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
       refreshJournal();
       return result;
     }), [applyState, refreshJournal]);
+
+  // Do not publish a new language as active while its durable write is pending.
+  // On a failed write, preserve session-only language switching and its storage warning.
+  const setLanguage = useCallback(async (language: Settings['language']) => {
+    const previousLanguage = currentState.current.settings.language;
+    const saved = await commitMutation(previous => ({
+      next: { ...previous, settings: { ...previous.settings, language }, updatedAt: Date.now() },
+      value: true,
+    }), false);
+    if (!saved && currentState.current.settings.language === previousLanguage) {
+      updateSettings({ language });
+    }
+    return saved;
+  }, [commitMutation, updateSettings]);
 
   const resetSettings = useCallback(() => commitMutation(previous => ({
     next: { ...previous, settings: createDefaultSettings(), updatedAt: Date.now() },
@@ -345,6 +360,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
       recoveredFromBackup,
       backupAvailable,
       updateSettings,
+      setLanguage,
       resetSettings,
       setGameSettings,
       saveProfile,
@@ -367,6 +383,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
       recoveredFromBackup,
       backupAvailable,
       updateSettings,
+      setLanguage,
       resetSettings,
       setGameSettings,
       saveProfile,
