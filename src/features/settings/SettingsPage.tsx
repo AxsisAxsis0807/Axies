@@ -456,9 +456,9 @@ export default function SettingsPage() {
           <p className="mt-2 text-[11px] leading-relaxed text-muted">{t('settings.privacyNoAccount')}</p>
           <Button
             className="mt-3"
-            onClick={() => {
-              resetSettings();
-              push(t('settings.resetDone'));
+            onClick={async () => {
+              const saved = await resetSettings();
+              push(t(saved ? 'settings.resetDone' : 'toast.storageError'));
             }}
           >
             <RotateCcw size={14} aria-hidden="true" />

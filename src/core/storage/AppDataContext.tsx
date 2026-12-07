@@ -44,11 +44,11 @@ interface AppDataValue {
   recoveredFromBackup: boolean;
   backupAvailable: boolean;
   updateSettings: (patch: Partial<Settings>) => void;
-  resetSettings: () => void;
+  resetSettings: () => Promise<boolean>;
   setGameSettings: (gameId: string, settings: GameSettings) => void;
   saveProfile: (profile: Profile) => Promise<boolean>;
   addRecord: (record: ScoreRecord) => Promise<RunSaveStatus>;
-  toggleFavorite: (gameId: string) => boolean;
+  toggleFavorite: (gameId: string) => Promise<'added' | 'removed' | 'failed'>;
   exportData: () => boolean;
   blockedJournal: string | null;
   journalRecoveryAvailable: boolean;
@@ -147,13 +147,30 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
     }));
   }, [applyState]);
 
-  const resetSettings = useCallback(() => {
-    applyState((prev) => ({
-      ...prev,
-      settings: createDefaultSettings(),
-      updatedAt: Date.now(),
-    }));
-  }, [applyState]);
+  // Explicit actions that display a success notice must commit before changing the UI.
+  const commitMutation = useCallback(<T,>(mutate: (previous: AppState) => { next: AppState; value: T }, failure: T): Promise<T> =>
+    withStorageWriteLock<T>(() => {
+      if (primaryRaw.current === undefined) return failure;
+      const { next, value } = mutate(currentState.current);
+      const result = persistState(next, primaryRaw.current);
+      if (!result.ok || result.raw === undefined) {
+        if (result.reason === 'parse') setRecoveryAvailable(getRecoveryRaw() !== null);
+        return failure;
+      }
+      primaryRaw.current = result.raw;
+      lastPersisted.current = next;
+      applyState(next);
+      return value;
+    }, failure).then(result => {
+      setStorageOk(result !== failure);
+      refreshJournal();
+      return result;
+    }), [applyState, refreshJournal]);
+
+  const resetSettings = useCallback(() => commitMutation(previous => ({
+    next: { ...previous, settings: createDefaultSettings(), updatedAt: Date.now() },
+    value: true,
+  }), false), [commitMutation]);
 
   const setGameSettings = useCallback((gameId: string, settings: GameSettings) => {
     applyState((prev) => ({
@@ -217,21 +234,20 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
     return result;
   }), [applyState, refreshJournal]);
 
-  const toggleFavorite = useCallback((gameId: string) => {
-    let added = false;
-    applyState((prev) => {
-      const exists = prev.favorites.includes(gameId);
-      added = !exists;
+  const toggleFavorite = useCallback((gameId: string) =>
+    commitMutation<'added' | 'removed' | 'failed'>(previous => {
+      const exists = previous.favorites.includes(gameId);
       return {
-        ...prev,
-        favorites: exists
-          ? prev.favorites.filter((id) => id !== gameId)
-          : [...prev.favorites, gameId],
-        updatedAt: Date.now(),
+        next: {
+          ...previous,
+          favorites: exists
+            ? previous.favorites.filter(id => id !== gameId)
+            : [...previous.favorites, gameId],
+          updatedAt: Date.now(),
+        },
+        value: exists ? 'removed' : 'added',
       };
-    });
-    return added;
-  }, [applyState]);
+    }, 'failed'), [commitMutation]);
 
   const exportData = useCallback(() => downloadExport(state), [state]);
 

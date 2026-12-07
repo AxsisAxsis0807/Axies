@@ -165,3 +165,54 @@ test('restoring a backup refreshes the visible profile draft without a reload', 
   await expect(page.getByRole('button', { name: /◆$/ })).toHaveAttribute('aria-pressed', 'true');
   await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('axies.state.v1')!).profile.displayName)).toBe('Restored name');
 });
+
+test('favorite notices follow durable writes; stale tabs retain the previous selection', async ({ page, context }) => {
+  await page.goto('/settings');
+  await page.locator('#settings-language').selectOption('en');
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('axies.state.v1') ?? '{}').settings?.language)).toBe('en');
+  await page.goto('/games/reaction-time');
+  const other = await context.newPage();
+  try {
+    await other.goto('/games/reaction-time');
+    const add = page.getByRole('button', { name: 'Add Reaction Time to favorites', exact: true });
+    const stale = other.getByRole('button', { name: 'Add Reaction Time to favorites', exact: true });
+    await add.click();
+    await expect(page.getByText('Added to favorites.', { exact: true })).toBeVisible();
+    const remove = page.getByRole('button', { name: 'Remove Reaction Time from favorites', exact: true });
+    await expect(remove).toHaveAttribute('aria-pressed', 'true');
+    await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('axies.state.v1')!).favorites)).toEqual(['reaction']);
+    await stale.click();
+    await expect(other.getByText('Could not save to this browser’s storage.', { exact: true })).toBeVisible();
+    await expect(other.getByText('Added to favorites.', { exact: true })).toHaveCount(0);
+    await expect(stale).toHaveAttribute('aria-pressed', 'false');
+    await remove.click();
+    await expect(page.getByText('Removed from favorites.', { exact: true })).toBeVisible();
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('axies.state.v1')!).favorites)).toEqual([]);
+  } finally { await other.close(); }
+});
+
+test('a stale reset cannot report success or discard a newer profile', async ({ page, context }) => {
+  await page.goto('/settings');
+  await page.locator('#settings-language').selectOption('en');
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('axies.state.v1') ?? '{}').settings?.language)).toBe('en');
+  const other = await context.newPage();
+  try {
+    await other.goto('/settings');
+    await expect(other.locator('#settings-language')).toHaveValue('en');
+    await page.goto('/profile');
+    await page.locator('#profile-name').fill('Newer profile');
+    await page.getByRole('button', { name: 'Save name', exact: true }).click();
+    await expect(page.getByText('Saved', { exact: true })).toBeVisible();
+    const latest = await page.evaluate(() => localStorage.getItem('axies.state.v1'));
+    await other.getByRole('button', { name: 'Reset preferences', exact: true }).click();
+    await expect(other.getByText('Could not save to this browser’s storage.', { exact: true })).toBeVisible();
+    await expect(other.getByText('Preferences reset.', { exact: true })).toHaveCount(0);
+    await expect(other.locator('#settings-language')).toHaveValue('en');
+    expect(await other.evaluate(() => localStorage.getItem('axies.state.v1'))).toBe(latest);
+    await other.reload();
+    await other.getByRole('button', { name: 'Reset preferences', exact: true }).click();
+    await expect(other.locator('#settings-language')).toHaveValue('system');
+    await expect.poll(() => other.evaluate(() => JSON.parse(localStorage.getItem('axies.state.v1')!).settings.language)).toBe('system');
+    expect(await other.evaluate(() => JSON.parse(localStorage.getItem('axies.state.v1')!).profile.displayName)).toBe('Newer profile');
+  } finally { await other.close(); }
+});
