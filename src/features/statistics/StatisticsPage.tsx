@@ -5,7 +5,7 @@ import { useAppData } from '@/core/storage/AppDataContext';
 import { CATEGORY_IDS, bucketKey, type ScoreRecord } from '@/core/types';
 import { categoryNameKey, inputKey, rankKey, recordConditionLabel } from '@/core/i18n/labels';
 import { GAME_CATALOG, getGameById } from '@/games/registry';
-import { currentBucketBests, bestRecord, scoreRank, recordBucket } from '@/core/scoring/records';
+import { currentBucketBests, bestRecord, scoreRank, recordBucket, isComparableRecord } from '@/core/scoring/records';
 import { formatScore, mean, roundTo } from '@/core/scoring/stats';
 import { usePageMeta } from '@/hooks/usePageMeta';
 import { PageHeader } from '@/components/ui/PageHeader';
@@ -39,9 +39,9 @@ export default function StatisticsPage() {
   const gameRecords = useMemo(
     () =>
       records
-        .filter((record) => record.gameId === selectedGameId)
+        .filter((record) => selectedGame && isComparableRecord(selectedGame, record))
         .sort((a, b) => a.playedAt - b.playedAt),
-    [records, selectedGameId],
+    [records, selectedGame],
   );
 
   const buckets = useMemo(() => {

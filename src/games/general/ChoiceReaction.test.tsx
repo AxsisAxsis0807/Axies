@@ -40,3 +40,26 @@ describe('Choice Reaction charged scoring and monotonic deadline', () => {
     }));
   });
 });
+
+it('accepts semantic keyboard activation exactly once and keeps live correct count', () => {
+  const p = {
+    settings: { trials: '12' },
+    finish: vi.fn<GameRuntimeProps['finish']>(),
+    setHud: vi.fn<GameRuntimeProps['setHud']>(),
+    sound: { hit: vi.fn(), miss: vi.fn(), cue: vi.fn() },
+    t: (key: Parameters<GameRuntimeProps['t']>[0]) => key,
+  };
+  render(<ChoiceReaction {...p} />);
+  for (let trial = 0; trial < 12; trial++) {
+    clock.now += 500;
+    act(() => { vi.advanceTimersByTime(500); });
+    const label = screen.getByTestId('choice-stimulus').getAttribute('aria-label')!;
+    clock.now += 120;
+    fireEvent.click(screen.getByRole('button', { name: label, exact: true }), { detail: 0 });
+    expect(p.setHud).toHaveBeenLastCalledWith(expect.objectContaining({ scoreValue: String(trial + 1) }));
+    clock.now += 350;
+    act(() => { vi.advanceTimersByTime(350); });
+  }
+  expect(p.finish).toHaveBeenCalledTimes(1);
+  expect(p.finish).toHaveBeenCalledWith(expect.objectContaining({ score: 500, validTrials: 12, invalidTrials: 0, inputMethod: 'keyboard' }));
+});

@@ -142,7 +142,7 @@ export default function ChoiceReaction({ settings, finish, setHud, sound, t }: G
   useEffect(() => {
     setHud({
       scoreLabel: 'CPM',
-      scoreValue: '0',
+      scoreValue: String(stats.current.correct),
       statusKey: 'game.choice.label',
       trialIndex: Math.min(answered + 1, total),
       trialTotal: total,
@@ -200,6 +200,7 @@ export default function ChoiceReaction({ settings, finish, setHud, sound, t }: G
                 if (event.button !== 0 && event.pointerType === 'mouse') return;
                 answer(direction, inputMethodFromPointer(event.pointerType));
               }}
+              onClick={(event) => { if (event.detail === 0) answer(direction, 'keyboard'); }}
               className="flex h-16 items-center justify-center rounded-control border border-line bg-surface text-ink transition-colors hover:border-accent disabled:opacity-40"
             >
               <Icon size={26} aria-hidden="true" />

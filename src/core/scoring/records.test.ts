@@ -138,11 +138,22 @@ describe('condition-specific summaries', () => {
   });
 });
 
+function catalogRecord(gameId: string, overrides: Partial<ScoreRecord> = {}): ScoreRecord {
+  const game = GAME_CATALOG.find(item => item.id === gameId)!;
+  const settings = Object.fromEntries(game.settings.map(item => [item.id, item.defaultValue]));
+  return record({
+    gameId, slug: game.slug, unit: game.score.unit,
+    lowerIsBetter: game.score.direction === 'lower',
+    difficulty: game.difficulty, durationSec: game.id === 'tapspeed' ? Number(settings.duration) : game.durationSec,
+    settings, rulesVersion: game.rulesVersion, ...overrides,
+  });
+}
+
 describe('Visual Memory rule revision', () => {
   it('keeps previous fixed-score results out of the new rules bucket', () => {
     const game = GAME_CATALOG.find((item) => item.id === 'memory')!;
     expect(game.rulesVersion).toBe('1.3.0');
-    const old = record({ gameId: 'memory', slug: 'visual-memory', unit: 'pts', lowerIsBetter: false, score: 24, rulesVersion: '1.2.0', settings: { rounds: '6', grid: '4' } });
+    const old = catalogRecord('memory', { score: 24, rulesVersion: '1.2.0' });
     const current = { ...old, id: 'new-memory', score: 18, rulesVersion: game.rulesVersion };
     expect(bestInBucket([old, current], recordBucket(current), false)?.score).toBe(18);
     expect(currentBucketBests(game, [old, current])).toEqual([current]);
@@ -154,7 +165,7 @@ describe('rhythm rule revisions', () => {
   it.each(['beat', 'fourkey'])('separates old %s scores from corrected scores', (gameId) => {
     const game = GAME_CATALOG.find(item => item.id === gameId)!;
     expect(game.rulesVersion).toBe('1.2.0');
-    const old = record({ gameId, score: gameId === 'fourkey' ? 90 : 40, unit: game.score.unit, lowerIsBetter: game.score.direction === 'lower', rulesVersion: '1.1.0' });
+    const old = catalogRecord(gameId, { score: gameId === 'fourkey' ? 90 : 40, rulesVersion: '1.1.0' });
     const next = { ...old, id: 'corrected', rulesVersion: game.rulesVersion };
     expect(currentBucketBests(game, [old, next])).toEqual([next]);
     expect(bestInBucket([old], recordBucket(next), next.lowerIsBetter)).toBeUndefined();
@@ -165,7 +176,7 @@ describe('CPM revisions', () => {
   it.each([['choice', '1.2.0'], ['route', '1.3.0'], ['shape', '1.3.0'], ['command', '1.3.0'], ['search', '1.4.0']])('isolates %s historic scoring', (gameId, version) => {
     const game = GAME_CATALOG.find(item => item.id === gameId)!;
     expect(game.rulesVersion).toBe(version);
-    const old = record({ gameId, unit: 'cpm', lowerIsBetter: false, rulesVersion: '1.1.0', score: 900 });
+    const old = catalogRecord(gameId, { rulesVersion: '1.1.0', score: 900 });
     const next = { ...old, id: 'charged-time', rulesVersion: version, score: 60 };
     expect(currentBucketBests(game, [old, next])).toEqual([next]);
     expect(bestInBucket([old], recordBucket(next), false)).toBeUndefined();
@@ -175,7 +186,7 @@ describe('CPM revisions', () => {
 describe('puzzle generation revisions', () => {
   it.each([['route', '1.2.0'], ['shape', '1.2.0'], ['search', '1.3.0']])('separates %s ambiguous-puzzle history', (gameId, oldVersion) => {
     const game = GAME_CATALOG.find(item => item.id === gameId)!;
-    const old = record({ gameId, unit: 'cpm', lowerIsBetter: false, rulesVersion: oldVersion, score: 90 });
+    const old = catalogRecord(gameId, { rulesVersion: oldVersion, score: 90 });
     const next = { ...old, id: 'unambiguous', rulesVersion: game.rulesVersion, score: 60 };
     expect(game.rulesVersion).not.toBe(oldVersion);
     expect(currentBucketBests(game, [old, next])).toEqual([next]);
@@ -186,7 +197,7 @@ describe('puzzle generation revisions', () => {
 describe('untrusted record comparison integrity', () => {
   it('excludes incompatible units, direction and negative values without changing stored history', () => {
     const game = GAME_CATALOG.find(item => item.id === 'reaction')!;
-    const valid = record({ rulesVersion: game.rulesVersion, score: 250 });
+    const valid = catalogRecord(game.id, { score: 250 });
     const wrongUnit = { ...valid, id: 'wrong-unit', unit: 'pts', score: 1 };
     const wrongDirection = { ...valid, id: 'wrong-direction', lowerIsBetter: false, score: 2 };
     const negative = { ...valid, id: 'negative', score: -10 };
@@ -200,8 +211,40 @@ describe('untrusted record comparison integrity', () => {
     const four = GAME_CATALOG.find(item => item.id === 'fourkey')!;
     const choice = GAME_CATALOG.find(item => item.id === 'choice')!;
     expect(isComparableRecord(four, record({ gameId: four.id, unit: '%', lowerIsBetter: false, score: 101 }))).toBe(false);
-    const cpm = record({ gameId: choice.id, unit: 'cpm', lowerIsBetter: false, score: 501, rulesVersion: choice.rulesVersion });
+    const cpm = catalogRecord(choice.id, { score: 501 });
     expect(isComparableRecord(choice, cpm)).toBe(false);
     expect(isComparableRecord(choice, { ...cpm, rulesVersion: '1.1.0' })).toBe(true);
+  });
+});
+
+describe('current catalog integrity', () => {
+  it('filters invalid conditions and impossible memory scores without deleting history', () => {
+    const game = GAME_CATALOG.find(item => item.id === 'memory')!;
+    const valid = catalogRecord(game.id, { score: 24 });
+    const invalid = [
+      { ...valid, score: 25 }, { ...valid, score: 23.5 },
+      { ...valid, settings: { rounds: '100', grid: '4' } },
+      { ...valid, settings: { ...valid.settings, extra: 'yes' } },
+      { ...valid, settings: {} },
+      { ...valid, durationSec: 1 }, { ...valid, slug: 'wrong' },
+      { ...valid, difficulty: 'EASY' as const },
+      { ...valid, inputMethod: 'gamepad' as const },
+    ];
+    expect(invalid.every(item => !isComparableRecord(game, item))).toBe(true);
+    expect(currentBucketBests(game, [...invalid, valid])).toEqual([valid]);
+    expect(isComparableRecord(game, { ...valid, settings: { rounds: '10', grid: '5' }, score: 50 })).toBe(true);
+    expect(isComparableRecord(game, { ...valid, settings: { rounds: '10', grid: '5' }, score: 51 })).toBe(false);
+  });
+  it('respects the duration setting and the beat penalty ceiling', () => {
+    const tap = GAME_CATALOG.find(item => item.id === 'tapspeed')!;
+    const beat = GAME_CATALOG.find(item => item.id === 'beat')!;
+    expect(isComparableRecord(tap, catalogRecord(tap.id, { score: 5 }))).toBe(true);
+    expect(isComparableRecord(tap, catalogRecord(tap.id, { durationSec: 20 }))).toBe(false);
+    expect(isComparableRecord(beat, catalogRecord(beat.id, { score: 1000 }))).toBe(true);
+    expect(isComparableRecord(beat, catalogRecord(beat.id, { score: 1001 }))).toBe(false);
+  });
+  it('does not include future timestamps in a time-window filter', () => {
+    const now = 1000;
+    expect(filterRecords([record({ playedAt: now }), record({ playedAt: now + 1 })], { gameId: 'reaction', period: 'daily', now })).toHaveLength(1);
   });
 });

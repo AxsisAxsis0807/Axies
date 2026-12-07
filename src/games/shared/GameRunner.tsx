@@ -103,7 +103,8 @@ export function GameRunner({ game, onExit }: { game: GameDefinition; onExit: () 
         outcome.score,
       );
 
-      const saveStatus = await addRecord(record);
+      const comparable = isComparableRecord(game, record);
+      const saveStatus = comparable ? await addRecord(record) : 'failed';
       const newBest = saveStatus === 'saved' && beatsPreviousBest;
       setResult({ outcome, record, previousBest, newBest, rank, saveStatus });
       if (newBest) sound.cue('best');

@@ -20,7 +20,28 @@ export function isComparableRecord(game: GameDefinition, record: ScoreRecord): b
       record.lowerIsBetter !== (game.score.direction === 'lower') ||
       !Number.isFinite(record.score) || record.score < 0) return false;
   if (record.unit === '%' && record.score > 100) return false;
-  if (record.rulesVersion === game.rulesVersion && record.unit === 'cpm' && record.score > 500) return false;
+  // Historical rules may have different settings and bounds; retain them as
+  // history, not as current-rule competitors.
+  if (record.rulesVersion !== game.rulesVersion) return true;
+  if (record.slug !== game.slug || record.difficulty !== game.difficulty) return false;
+  if (record.inputMethod !== 'unknown' && record.inputMethod !== 'mixed' &&
+      !game.inputs.includes(record.inputMethod)) return false;
+  const entries = Object.entries(record.settings);
+  if (entries.length !== game.settings.length || game.settings.some(setting =>
+    !Object.prototype.hasOwnProperty.call(record.settings, setting.id) ||
+    !setting.options.some(option => option.value === record.settings[setting.id])
+  )) return false;
+  const expectedDuration = game.id === 'tapspeed' ? Number(record.settings.duration) : game.durationSec;
+  if (record.durationSec !== expectedDuration) return false;
+  if (record.unit === 'cpm' && record.score > 500) return false;
+  if (game.id === 'beat' && record.score > 1000) return false;
+  if (game.id === 'memory') {
+    const rounds = Number(record.settings.rounds);
+    const cells = Number(record.settings.grid) ** 2;
+    let maximum = 0;
+    for (let round = 0; round < rounds; round++) maximum += Math.min(cells - 1, 3 + Math.floor(round / 2));
+    if (!Number.isInteger(record.score) || record.score > maximum) return false;
+  }
   return true;
 }
 
@@ -151,7 +172,7 @@ export function filterRecords(records: ScoreRecord[], filter: GameRecordFilter):
       return false;
     if (filter.period && filter.period !== 'all') {
       const window = PERIOD_MS[filter.period];
-      if (record.playedAt < now - window) return false;
+      if (record.playedAt < now - window || record.playedAt > now) return false;
     }
     return true;
   });
