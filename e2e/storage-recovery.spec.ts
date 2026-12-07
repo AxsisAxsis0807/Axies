@@ -84,3 +84,32 @@ test('blocked import journal recovery archives bytes and re-enables saving', asy
   await page.getByRole('button', { name: 'Save name', exact: true }).click();
   await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('axies.state.v1') ?? '{}').profile?.displayName)).toBe('Recovered profile');
 });
+
+test('a cooperating writer waits for the origin storage lock and cannot overwrite a newer tab', async ({ page, context }) => {
+  await page.goto('/settings');
+  const supported = await page.evaluate(() => Boolean(navigator.locks?.request));
+  test.skip(!supported, 'Web Locks unavailable; legacy compare-before-write is not atomic');
+  await page.locator('#settings-language').selectOption('en');
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('axies.state.v1') ?? '{}').settings?.language)).toBe('en');
+  await page.goto('/profile');
+  const other = await context.newPage();
+  try {
+    await other.goto('/profile');
+    await page.evaluate(() => new Promise<void>(resolve => {
+      void navigator.locks.request('axies.state.write.v1', async () => {
+        const release = new Promise<void>(done => { Object.assign(window, { axiesTestRelease: done }); });
+        resolve();
+        await release;
+        const raw = JSON.parse(localStorage.getItem('axies.state.v1')!);
+        raw.profile.displayName = 'Locked writer';
+        localStorage.setItem('axies.state.v1', JSON.stringify(raw));
+      });
+    }));
+    await other.locator('#profile-name').fill('Stale writer');
+    await other.getByRole('button', { name: 'Save name', exact: true }).click();
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('axies.state.v1')!).profile.displayName)).not.toBe('Stale writer');
+    await page.evaluate(() => (window as unknown as { axiesTestRelease: () => void }).axiesTestRelease());
+    await expect(other.getByText('Could not save to this browser’s storage.', { exact: true })).toBeVisible();
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('axies.state.v1')!).profile.displayName)).toBe('Locked writer');
+  } finally { await page.evaluate(() => (window as unknown as { axiesTestRelease?: () => void }).axiesTestRelease?.()); await other.close(); }
+});

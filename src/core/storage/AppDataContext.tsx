@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from 'react';
 import type { GameSettings, ScoreRecord } from '@/core/types';
+import { withStorageWriteLock } from '@/core/storage/writeLock';
 import type { AppState, Profile, Settings } from '@/core/storage/schema';
 import {
   createInitialState,
@@ -45,19 +46,19 @@ interface AppDataValue {
   updateSettings: (patch: Partial<Settings>) => void;
   resetSettings: () => void;
   setGameSettings: (gameId: string, settings: GameSettings) => void;
-  saveProfile: (profile: Profile) => boolean;
-  addRecord: (record: ScoreRecord) => RunSaveStatus;
+  saveProfile: (profile: Profile) => Promise<boolean>;
+  addRecord: (record: ScoreRecord) => Promise<RunSaveStatus>;
   toggleFavorite: (gameId: string) => boolean;
   exportData: () => boolean;
   blockedJournal: string | null;
   journalRecoveryAvailable: boolean;
   exportJournalRecovery: () => boolean;
-  recoverJournal: (expectedJournal: string) => boolean;
-  importData: (text: string) => boolean;
-  restoreBackup: () => boolean;
+  recoverJournal: (expectedJournal: string) => Promise<boolean>;
+  importData: (text: string) => Promise<boolean>;
+  restoreBackup: () => Promise<boolean>;
   recoveryAvailable: boolean;
   exportRecovery: () => boolean;
-  clearAll: () => boolean;
+  clearAll: () => Promise<boolean>;
 }
 
 const AppDataContext = createContext<AppDataValue | null>(null);
@@ -65,6 +66,13 @@ const AppDataContext = createContext<AppDataValue | null>(null);
 export function AppDataProvider({ children }: { children: ReactNode }) {
   const [initial] = useState(() => loadState());
   const [state, setState] = useState<AppState>(initial.state);
+  const currentState = useRef(initial.state);
+  // Update the in-memory snapshot synchronously so queued writes cannot use stale React closures.
+  const applyState = useCallback((next: AppState | ((previous: AppState) => AppState)) => {
+    const value = typeof next === 'function' ? next(currentState.current) : next;
+    currentState.current = value;
+    setState(value);
+  }, []);
   const [storageOk, setStorageOk] = useState(initial.storageOk);
   const [recoveredFromBackup] = useState(initial.recoveredFromBackup);
   const [backupAvailable, setBackupAvailable] = useState(() => readBackup() !== null);
@@ -78,15 +86,26 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
     setJournalRecoveryAvailable(getJournalRecoveryRaw() !== null);
   }, []);
 
-  // Persist after any change. Failures are surfaced through `storageOk`.
+  // Persist optimistic settings only if this snapshot is still current when the lock is granted.
   useEffect(() => {
     if (lastPersisted.current === state) return;
-    if (primaryRaw.current === undefined) { setStorageOk(false); return; }
-    const result = persistState(state, primaryRaw.current);
-    if (result.ok && result.raw !== undefined) { lastPersisted.current = state; primaryRaw.current = result.raw; }
-    setStorageOk(result.ok);
-    if (result.reason === 'parse') setRecoveryAvailable(getRecoveryRaw() !== null);
-    refreshJournal();
+    let active = true;
+    void withStorageWriteLock(() => {
+      if (!active || currentState.current !== state || lastPersisted.current === state) return true;
+      if (primaryRaw.current === undefined) return false;
+      const result = persistState(state, primaryRaw.current);
+      if (result.ok && result.raw !== undefined) {
+        lastPersisted.current = state;
+        primaryRaw.current = result.raw;
+      }
+      if (result.reason === 'parse') setRecoveryAvailable(getRecoveryRaw() !== null);
+      return result.ok;
+    }, false).then(ok => {
+      if (!active || currentState.current !== state) return;
+      setStorageOk(ok);
+      refreshJournal();
+    });
+    return () => { active = false; };
   }, [state, refreshJournal]);
 
   // Apply theme, motion and focus-ring preferences to the document.
@@ -121,23 +140,23 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
   }, [state.settings.focusRings]);
 
   const updateSettings = useCallback((patch: Partial<Settings>) => {
-    setState((prev) => ({
+    applyState((prev) => ({
       ...prev,
       settings: { ...prev.settings, ...patch },
       updatedAt: Date.now(),
     }));
-  }, []);
+  }, [applyState]);
 
   const resetSettings = useCallback(() => {
-    setState((prev) => ({
+    applyState((prev) => ({
       ...prev,
       settings: createDefaultSettings(),
       updatedAt: Date.now(),
     }));
-  }, []);
+  }, [applyState]);
 
   const setGameSettings = useCallback((gameId: string, settings: GameSettings) => {
-    setState((prev) => ({
+    applyState((prev) => ({
       ...prev,
       settings: {
         ...prev.settings,
@@ -148,15 +167,15 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
       },
       updatedAt: Date.now(),
     }));
-  }, []);
+  }, [applyState]);
 
-  const saveProfile = useCallback((profile: Profile): boolean => {
+  const saveProfile = useCallback((profile: Profile) => withStorageWriteLock<boolean>(() => {
     if (primaryRaw.current === undefined) {
       setStorageOk(false);
       return false;
     }
     const next: AppState = {
-      ...state,
+      ...currentState.current,
       profile: {
         displayName: profile.displayName.trim().slice(0, 32),
         avatar: profile.avatar,
@@ -173,16 +192,19 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
     primaryRaw.current = result.raw;
     lastPersisted.current = next;
     setStorageOk(true);
-    setState(next);
+    applyState(next);
     return true;
-  }, [state, refreshJournal]);
+  }, false).then(result => {
+    if (!result) { setStorageOk(false); refreshJournal(); }
+    return result;
+  }), [applyState, refreshJournal]);
 
-  const addRecord = useCallback((record: ScoreRecord): RunSaveStatus => {
-    const result = saveRunRecord(state, record, primaryRaw.current);
+  const addRecord = useCallback((record: ScoreRecord) => withStorageWriteLock<RunSaveStatus>(() => {
+    const result = saveRunRecord(currentState.current, record, primaryRaw.current);
     if (result.status === 'saved') {
       primaryRaw.current = result.raw;
       lastPersisted.current = result.state;
-      setState(result.state);
+      applyState(result.state);
       setStorageOk(true);
     } else if (result.status === 'failed') {
       setStorageOk(false);
@@ -190,11 +212,14 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
       refreshJournal();
     }
     return result.status;
-  }, [state, refreshJournal]);
+  }, 'failed' as RunSaveStatus).then(result => {
+    if (result === 'failed') { setStorageOk(false); refreshJournal(); }
+    return result;
+  }), [applyState, refreshJournal]);
 
   const toggleFavorite = useCallback((gameId: string) => {
     let added = false;
-    setState((prev) => {
+    applyState((prev) => {
       const exists = prev.favorites.includes(gameId);
       added = !exists;
       return {
@@ -206,11 +231,11 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
       };
     });
     return added;
-  }, []);
+  }, [applyState]);
 
   const exportData = useCallback(() => downloadExport(state), [state]);
 
-  const recoverJournal = useCallback((expectedJournal: string) => {
+  const recoverJournal = useCallback((expectedJournal: string) => withStorageWriteLock<boolean>(() => {
     if (primaryRaw.current === undefined || !archiveBlockedJournal(primaryRaw.current, expectedJournal)) {
       refreshJournal();
       setStorageOk(false);
@@ -219,48 +244,57 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
     const loaded = loadState();
     primaryRaw.current = loaded.primaryRaw;
     lastPersisted.current = loaded.state;
-    setState(loaded.state);
+    applyState(loaded.state);
     setStorageOk(loaded.storageOk);
     setBackupAvailable(readBackup() !== null);
     setRecoveryAvailable(getRecoveryRaw() !== null);
     refreshJournal();
     return true;
-  }, [refreshJournal]);
+  }, false).then(result => {
+    if (!result) { setStorageOk(false); refreshJournal(); }
+    return result;
+  }), [applyState, refreshJournal]);
 
-  const importData = useCallback((text: string) => {
+  const importData = useCallback((text: string) => withStorageWriteLock<boolean>(() => {
     const next = parseImport(text);
     if (!next) return false;
     if (primaryRaw.current === undefined) return false;
     const replacement = { ...next, updatedAt: Date.now() };
-    const result = replaceStateWithBackup(state, replacement, primaryRaw.current);
+    const result = replaceStateWithBackup(currentState.current, replacement, primaryRaw.current);
     if (!result.ok || result.raw === undefined) { setBackupAvailable(readBackup() !== null); setStorageOk(false); refreshJournal(); return false; }
     primaryRaw.current = result.raw;
     setBackupAvailable(true);
     lastPersisted.current = replacement;
     setStorageOk(true);
     setRecoveryAvailable(getRecoveryRaw() !== null);
-    setState(replacement);
+    applyState(replacement);
     refreshJournal();
     return true;
-  }, [state, refreshJournal]);
+  }, false).then(result => {
+    if (!result) { setStorageOk(false); refreshJournal(); }
+    return result;
+  }), [applyState, refreshJournal]);
 
-  const restoreBackup = useCallback(() => {
+  const restoreBackup = useCallback(() => withStorageWriteLock<boolean>(() => {
     const backup = readBackup();
     if (!backup || primaryRaw.current === undefined) return false;
     const replacement = { ...backup, updatedAt: Date.now() };
-    const result = replaceStateWithBackup(state, replacement, primaryRaw.current);
+    const result = replaceStateWithBackup(currentState.current, replacement, primaryRaw.current);
     if (!result.ok || result.raw === undefined) { setStorageOk(false); refreshJournal(); return false; }
     primaryRaw.current = result.raw;
     setBackupAvailable(true);
     lastPersisted.current = replacement;
     setStorageOk(true);
     setRecoveryAvailable(getRecoveryRaw() !== null);
-    setState(replacement);
+    applyState(replacement);
     refreshJournal();
     return true;
-  }, [state, refreshJournal]);
+  }, false).then(result => {
+    if (!result) { setStorageOk(false); refreshJournal(); }
+    return result;
+  }), [applyState, refreshJournal]);
 
-  const clearAll = useCallback(() => {
+  const clearAll = useCallback(() => withStorageWriteLock<boolean>(() => {
     if (primaryRaw.current === undefined || !removeStoredState(primaryRaw.current)) {
       setStorageOk(false);
       setBackupAvailable(readBackup() !== null);
@@ -271,13 +305,16 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
     const empty = createInitialState();
     primaryRaw.current = null;
     lastPersisted.current = empty;
-    setState(empty);
+    applyState(empty);
     setBackupAvailable(false);
     setRecoveryAvailable(false);
     refreshJournal();
     setStorageOk(true);
     return true;
-  }, [refreshJournal]);
+  }, false).then(result => {
+    if (!result) { setStorageOk(false); refreshJournal(); }
+    return result;
+  }), [applyState, refreshJournal]);
 
   const value = useMemo<AppDataValue>(
     () => ({

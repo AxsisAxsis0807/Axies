@@ -58,7 +58,7 @@ export function GameRunner({ game, onExit }: { game: GameDefinition; onExit: () 
   );
 
   const handleFinish = useCallback(
-    (outcome: GameOutcome) => {
+    async (outcome: GameOutcome) => {
       if (finished.current || !finishSession()) return;
       finished.current = true;
 
@@ -103,7 +103,7 @@ export function GameRunner({ game, onExit }: { game: GameDefinition; onExit: () 
         outcome.score,
       );
 
-      const saveStatus = addRecord(record);
+      const saveStatus = await addRecord(record);
       const newBest = saveStatus === 'saved' && beatsPreviousBest;
       setResult({ outcome, record, previousBest, newBest, rank, saveStatus });
       if (newBest) sound.cue('best');
@@ -181,6 +181,7 @@ export function GameRunner({ game, onExit }: { game: GameDefinition; onExit: () 
         </div>
         ) : null}
 
+        {session.phase === 'result' && !result ? <Skeleton className="h-48 w-full" /> : null}
         {session.phase === 'result' && result ? (
           <ResultPanel game={game} run={result} onRetry={retry} />
         ) : null}

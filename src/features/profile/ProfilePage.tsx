@@ -64,7 +64,7 @@ export default function ProfilePage() {
     setImporting(true);
     try {
       const text = await file.text();
-      if (importData(text)) {
+      if (await importData(text)) {
         push(t('profile.importSuccess'));
       } else {
         push(t('profile.importError'));
@@ -142,8 +142,8 @@ export default function ProfilePage() {
           <Button
             variant="primary"
             className="mt-4 w-full"
-            onClick={() => {
-              if (saveProfile({ displayName: name, avatar })) push(t('common.saved'));
+            onClick={async () => {
+              if (await saveProfile({ displayName: name, avatar })) push(t('common.saved'));
               else push(t('toast.storageError'));
             }}
           >
@@ -302,8 +302,8 @@ export default function ProfilePage() {
               ) : null}
               {backupAvailable ? (
                 <Button
-                  onClick={() => {
-                    if (restoreBackup()) push(t('toast.imported')); else push(t('profile.importError'));
+                  onClick={async () => {
+                    if (await restoreBackup()) push(t('toast.imported')); else push(t('profile.importError'));
                   }}
                 >
                   {t('common.restoreBackup')}
@@ -325,8 +325,8 @@ export default function ProfilePage() {
         description={t('profile.journalRecoveryBody')}
         footer={<>
           <Button onClick={() => setJournalToRecover(null)}>{t('common.cancel')}</Button>
-          <Button onClick={() => {
-            if (journalToRecover !== null && recoverJournal(journalToRecover)) {
+          <Button onClick={async () => {
+            if (journalToRecover !== null && await recoverJournal(journalToRecover)) {
               setJournalToRecover(null);
               push(t('common.saved'));
             } else push(t('toast.storageError'));
@@ -343,8 +343,8 @@ export default function ProfilePage() {
             <Button onClick={() => setDeleteOpen(false)}>{t('common.cancel')}</Button>
             <Button
               variant="danger"
-              onClick={() => {
-                if (!clearAll()) { push(t('toast.storageError')); return; }
+              onClick={async () => {
+                if (!await clearAll()) { push(t('toast.storageError')); return; }
                 setName('');
                 setAvatar(AVATARS[0]);
                 setDeleteOpen(false);
