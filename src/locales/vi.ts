@@ -319,6 +319,8 @@ export const vi = {
   "result.retry": "Chơi lại",
   "result.otherGames": "Bài kiểm tra khác",
   "result.leaderboard": "Bảng xếp hạng bài kiểm tra này",
+  "result.recordLimit": "Đã đạt giới hạn 2.000 bản ghi. Các bản ghi cũ được giữ nguyên; kết quả này chưa được lưu. Hãy xuất riêng kết quả này trước khi rời đi.",
+  "result.exportRun": "Chỉ xuất kết quả này (JSON)",
   "result.saved": "Đã lưu trên thiết bị này.",
   "result.saveFailed": "Không thể lưu kết quả (bộ nhớ có thể đầy hoặc bị chặn). Chỉ hiển thị trong phiên này.",
   "result.provisional": "Cơ sở hạng tạm thời",

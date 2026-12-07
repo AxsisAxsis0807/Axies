@@ -319,6 +319,8 @@ export const es = {
   "result.retry": "Jugar de nuevo",
   "result.otherGames": "Otras pruebas",
   "result.leaderboard": "Clasificación de esta prueba",
+  "result.recordLimit": "Se alcanzó el límite de 2000 registros. Los registros anteriores se conservan; esta sesión no se guardó. Exporta esta sesión antes de salir.",
+  "result.exportRun": "Exportar solo esta sesión (JSON)",
   "result.saved": "Guardado en este dispositivo.",
   "result.saveFailed": "No se pudo guardar el resultado (el almacenamiento puede estar lleno o bloqueado). Solo se muestra durante esta sesión.",
   "result.provisional": "Base del rango provisional",

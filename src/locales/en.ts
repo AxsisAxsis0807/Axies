@@ -251,6 +251,8 @@ export const en = {
   'result.retry': 'Run again',
   'result.otherGames': 'Other tests',
   'result.leaderboard': 'This test’s leaderboard',
+  "result.recordLimit": "The 2,000-record limit has been reached. Existing records are preserved; this run was not saved. Export this run separately before leaving.",
+  "result.exportRun": "Export this run only (JSON)",
   'result.saved': 'Saved to this device.',
   'result.saveFailed':
     'This result could not be saved (storage may be full or blocked). It is shown for this session only.',

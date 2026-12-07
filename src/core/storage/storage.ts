@@ -1,3 +1,4 @@
+import type { ScoreRecord } from '@/core/types';
 import type { AppState } from '@/core/storage/schema';
 import { createInitialState, sanitizeState, SCHEMA_VERSION, MAX_RECORDS, sanitizeRecord } from '@/core/storage/schema';
 
@@ -80,6 +81,22 @@ export function persistState(state: AppState, expectedRaw?: string | null): Pers
       (error.name === 'QuotaExceededError' || error.name === 'NS_ERROR_DOM_QUOTA_REACHED');
     return { ok: false, reason: isQuota ? 'quota' : 'unknown' };
   }
+}
+
+export type RunSaveStatus = 'saved' | 'limit' | 'failed';
+
+export type RunSaveResult =
+  | { status: 'saved'; state: AppState; raw: string }
+  | { status: 'limit' | 'failed' };
+
+/** Never evict existing records to make room for a new run. */
+export function saveRunRecord(state: AppState, record: ScoreRecord, expectedRaw: string | null | undefined): RunSaveResult {
+  if (state.records.length >= MAX_RECORDS) return { status: 'limit' };
+  if (expectedRaw === undefined) return { status: 'failed' };
+  const next = { ...state, records: [...state.records, record], updatedAt: Date.now() };
+  const result = persistState(next, expectedRaw);
+  if (!result.ok || result.raw === undefined) return { status: 'failed' };
+  return { status: 'saved', state: next, raw: result.raw };
 }
 
 /** Explicit recovery archives exact original bytes; never replace a different archive. */
@@ -275,6 +292,16 @@ export function parseImport(text: string): AppState | null {
 
 export function downloadExport(state: AppState): void {
   downloadText(JSON.stringify(buildExport(state), null, 2), 'axies-backup');
+}
+
+/** A standalone, importable backup containing exactly one run, not the full profile. */
+export function downloadRunExport(record: ScoreRecord): boolean {
+  try {
+    const payload = JSON.stringify(buildExport({ ...createInitialState(), records: [record] }), null, 2);
+    if (!parseImport(payload)) return false;
+    downloadText(payload, 'axies-single-run');
+    return true;
+  } catch { return false; }
 }
 
 export function downloadRecovery(): boolean {

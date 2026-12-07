@@ -42,3 +42,7 @@ Honest list for v0.3.0. Items marked **blocked** could not be verified in the cu
 ## How issues are prioritized
 
 P0: incorrect scores, data loss, run not invalidated, broken core routes. P1: accessibility blockers, misleading ranking claims, storage failures. P2: visual polish, copy, bundle size, documentation gaps. Measurement integrity and honesty about data take precedence over feature breadth.
+
+## Record capacity and unsaved results
+
+The 2,000-record local limit remains. Completing another run at capacity no longer evicts the oldest record. The result is displayed as unsaved, does not update the saved personal best, and can be exported as a standalone single-run JSON backup. Import still replaces the current dataset with a reversible backup; it does not merge records. Browser download completion and real-device verification remain separate from generating the file.

@@ -5,6 +5,7 @@ import type { GameDefinition } from '@/games/registry';
 import type { RunResult } from '@/games/shared/types';
 import { useI18n } from '@/core/i18n';
 import { useAppData } from '@/core/storage/AppDataContext';
+import { downloadRunExport } from '@/core/storage/storage';
 import { deviceKey, inputKey, rankKey } from '@/core/i18n/labels';
 import { formatMetricValue, formatScore, formatScoreNumber } from '@/core/scoring/stats';
 import { categoryNameKey } from '@/core/i18n/labels';
@@ -23,12 +24,14 @@ export function ResultPanel({
   onRetry: () => void;
 }) {
   const { t, formatDate, locale } = useI18n();
-  const { storageOk, records } = useAppData();
+  const { records } = useAppData();
   const { push } = useToast();
   const [busy, setBusy] = useState<CardRatio | null>(null);
 
-  const { outcome, record, previousBest, newBest, rank } = run;
-  const bestScore = newBest ? outcome.score : (previousBest?.score ?? outcome.score);
+  const { outcome, record, previousBest, newBest, rank, saveStatus } = run;
+  const saved = saveStatus === 'saved';
+  const bestScore = newBest ? outcome.score : previousBest?.score;
+  const bestText = bestScore === undefined ? '—' : formatScore(bestScore, outcome.unit, locale);
   const delta = previousBest ? outcome.score - previousBest.score : null;
   const improved = previousBest ? newBest : true;
   const rankLabel = t(rankKey(rank));
@@ -73,7 +76,7 @@ export function ResultPanel({
           scoreText: formatScoreNumber(outcome.score, outcome.unit, locale),
           unit: outcome.unit,
           rankText: `${t('common.rank')} · ${rankLabel}`,
-          pbText: `${t('result.pb')}: ${formatScore(bestScore, outcome.unit, locale)}`,
+          pbText: `${t('result.pb')}: ${bestText}`,
           inputText: `${t('result.input')}: ${t(inputKey(record.inputMethod))}`,
           dateText: formatDate(record.playedAt),
           direction: locale === 'ar' ? 'rtl' : 'ltr',
@@ -104,7 +107,7 @@ export function ResultPanel({
         <div className="mt-1 flex flex-wrap items-center gap-2">
           <h1 className="text-2xl font-semibold tracking-tight">{t(game.nameKey)}</h1>
           <Badge tone={newBest ? 'success' : 'neutral'}>
-            {newBest ? t('result.newBest') : t('result.noNewBest')}
+            {newBest ? t('result.newBest') : saved ? t('result.noNewBest') : t('result.title')}
           </Badge>
         </div>
         <p className="mt-1 text-sm text-muted">{t(categoryNameKey(game.category))}</p>
@@ -138,7 +141,7 @@ export function ResultPanel({
         <div className="mt-4 grid gap-3 border-t border-line pt-4 sm:grid-cols-3">
           <div>
             <div className="text-xs text-muted">{t('result.pb')}</div>
-            <div className="mt-0.5 font-semibold tabular">{formatScore(bestScore, outcome.unit, locale)}</div>
+            <div className="mt-0.5 font-semibold tabular">{bestText}</div>
           </div>
           <div>
             <div className="text-xs text-muted">{t('result.diff')}</div>
@@ -198,9 +201,16 @@ export function ResultPanel({
               </div>
             ))}
           </div>
-          <p className="mt-2 text-[11px] text-muted">
-            {storageOk ? t('result.saved') : t('result.saveFailed')}
+          <p className="mt-2 text-[11px]" role={saved ? 'status' : 'alert'} style={{ color: saved ? 'var(--c-muted)' : 'var(--c-warning)' }}>
+            {saved ? t('result.saved') : saveStatus === 'limit' ? t('result.recordLimit') : t('result.saveFailed')}
           </p>
+          {!saved ? (
+            <Button size="sm" className="mt-2" onClick={() => {
+              if (!downloadRunExport(record)) push(t('toast.storageError'));
+            }}>
+              <Download size={14} aria-hidden="true" /> {t('result.exportRun')}
+            </Button>
+          ) : null}
         </div>
       </Card>
 

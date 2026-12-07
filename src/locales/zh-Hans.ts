@@ -319,6 +319,8 @@ export const zhHans = {
   "result.retry": "再玩一次",
   "result.otherGames": "其他测试",
   "result.leaderboard": "本项测试排行榜",
+  "result.recordLimit": "已达到 2000 条记录的上限。现有记录已保留，本次测试未保存。离开前可单独导出本次记录。",
+  "result.exportRun": "仅导出本次记录（JSON）",
   "result.saved": "已保存在此设备。",
   "result.saveFailed": "无法保存结果（存储空间可能已满或被阻止）。仅在当前会话中显示。",
   "result.provisional": "暂定段位依据",

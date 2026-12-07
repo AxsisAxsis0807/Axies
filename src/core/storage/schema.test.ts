@@ -2,12 +2,13 @@ import { describe, expect, it, vi } from 'vitest';
 import { LANGUAGE_PREFERENCES } from '@/core/i18n/localeConfig';
 import {
   SCHEMA_VERSION,
+  MAX_RECORDS,
   createInitialState,
   sanitizeRecord,
   sanitizeSettings,
   sanitizeState,
 } from '@/core/storage/schema';
-import { buildExport, parseImport, writeBackup, BACKUP_KEY, readBackup, STORAGE_KEY, RECOVERY_KEY, loadState, persistState, replacePrimaryAfterRecovery, removeStoredState, getRecoveryRaw, replaceStateWithBackup, IMPORT_JOURNAL_KEY } from '@/core/storage/storage';
+import { buildExport, parseImport, writeBackup, BACKUP_KEY, readBackup, STORAGE_KEY, RECOVERY_KEY, loadState, persistState, replacePrimaryAfterRecovery, removeStoredState, getRecoveryRaw, replaceStateWithBackup, IMPORT_JOURNAL_KEY, saveRunRecord } from '@/core/storage/storage';
 
 const validRecord = {
   id: 'r1',
@@ -262,5 +263,31 @@ describe('independent backup readability', () => {
     expect(localStorage.getItem(STORAGE_KEY)).toBe(primary);
     expect(localStorage.getItem(IMPORT_JOURNAL_KEY)).toBe(journal);
     expect(localStorage.getItem(BACKUP_KEY)).toBe(JSON.stringify(backup));
+  });
+});
+
+describe('non-destructive run capacity', () => {
+  it('saves the last available slot and never evicts an existing record', () => {
+    const state = createInitialState(100);
+    const record = sanitizeRecord(validRecord)!;
+    state.records = Array.from({ length: MAX_RECORDS - 1 }, (_, index) => ({ ...record, id: 'existing-' + index }));
+    expect(persistState(state, null).ok).toBe(true);
+    const final = saveRunRecord(state, { ...record, id: 'last-slot' }, localStorage.getItem(STORAGE_KEY));
+    expect(final.status).toBe('saved');
+    if (final.status !== 'saved') throw Error('last slot not saved');
+    expect(final.state.records).toHaveLength(MAX_RECORDS);
+    expect(saveRunRecord(final.state, { ...record, id: 'overflow' }, final.raw)).toEqual({ status: 'limit' });
+    expect(localStorage.getItem(STORAGE_KEY)).toBe(final.raw);
+    expect(loadState().state.records[0]?.id).toBe('existing-0');
+    expect(loadState().state.records.at(-1)?.id).toBe('last-slot');
+  });
+  it('does not report a successful run save after a conflicting write', () => {
+    const state = createInitialState(100);
+    expect(persistState(state, null).ok).toBe(true);
+    const raw = localStorage.getItem(STORAGE_KEY);
+    const newer = { ...state, updatedAt: 200 };
+    expect(persistState(newer, raw).ok).toBe(true);
+    expect(saveRunRecord(state, sanitizeRecord(validRecord)!, raw)).toEqual({ status: 'failed' });
+    expect(loadState().state).toEqual(newer);
   });
 });

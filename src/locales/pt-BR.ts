@@ -319,6 +319,8 @@ export const ptBR = {
   "result.retry": "Jogar novamente",
   "result.otherGames": "Outros testes",
   "result.leaderboard": "Classificação deste teste",
+  "result.recordLimit": "O limite de 2.000 registros foi atingido. Seus registros anteriores foram preservados; esta sessão não foi salva. Exporte esta sessão antes de sair.",
+  "result.exportRun": "Exportar apenas esta sessão (JSON)",
   "result.saved": "Salvo neste dispositivo.",
   "result.saveFailed": "Não foi possível salvar o resultado (o armazenamento pode estar cheio ou bloqueado). Ele é exibido apenas nesta sessão.",
   "result.provisional": "Base do rank provisório",

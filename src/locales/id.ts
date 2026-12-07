@@ -319,6 +319,8 @@ export const id = {
   "result.retry": "Main lagi",
   "result.otherGames": "Tes lainnya",
   "result.leaderboard": "Papan peringkat tes ini",
+  "result.recordLimit": "Batas 2.000 catatan telah tercapai. Catatan sebelumnya tetap tersimpan; hasil ini belum disimpan. Ekspor hasil ini sebelum keluar.",
+  "result.exportRun": "Ekspor hasil ini saja (JSON)",
   "result.saved": "Tersimpan di perangkat ini.",
   "result.saveFailed": "Hasil tidak dapat disimpan (penyimpanan mungkin penuh atau diblokir). Hasil hanya ditampilkan selama sesi ini.",
   "result.provisional": "Dasar rank sementara",

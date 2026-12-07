@@ -319,6 +319,8 @@ export const fr = {
   "result.retry": "Rejouer",
   "result.otherGames": "Autres tests",
   "result.leaderboard": "Classement de ce test",
+  "result.recordLimit": "La limite de 2 000 résultats est atteinte. Les résultats existants sont conservés ; ce test n’a pas été enregistré. Exportez ce résultat avant de quitter.",
+  "result.exportRun": "Exporter uniquement ce résultat (JSON)",
   "result.saved": "Enregistré sur cet appareil.",
   "result.saveFailed": "Impossible d’enregistrer ce résultat (le stockage est peut-être plein ou bloqué). Il n’est affiché que pour cette session.",
   "result.provisional": "Base du rang provisoire",

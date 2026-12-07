@@ -13,7 +13,6 @@ import type { AppState, Profile, Settings } from '@/core/storage/schema';
 import {
   createInitialState,
   createDefaultSettings,
-  MAX_RECORDS,
   sanitizeGameSettings,
 } from '@/core/storage/schema';
 import {
@@ -24,6 +23,8 @@ import {
   loadState,
   parseImport,
   persistState,
+  saveRunRecord,
+  type RunSaveStatus,
   readBackup,
   removeStoredState,
 } from '@/core/storage/storage';
@@ -41,7 +42,7 @@ interface AppDataValue {
   resetSettings: () => void;
   setGameSettings: (gameId: string, settings: GameSettings) => void;
   saveProfile: (profile: Profile) => boolean;
-  addRecord: (record: ScoreRecord) => void;
+  addRecord: (record: ScoreRecord) => RunSaveStatus;
   toggleFavorite: (gameId: string) => boolean;
   exportData: () => void;
   importData: (text: string) => boolean;
@@ -160,13 +161,19 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
     return true;
   }, [state]);
 
-  const addRecord = useCallback((record: ScoreRecord) => {
-    setState((prev) => ({
-      ...prev,
-      records: [...prev.records, record].slice(-MAX_RECORDS),
-      updatedAt: Date.now(),
-    }));
-  }, []);
+  const addRecord = useCallback((record: ScoreRecord): RunSaveStatus => {
+    const result = saveRunRecord(state, record, primaryRaw.current);
+    if (result.status === 'saved') {
+      primaryRaw.current = result.raw;
+      lastPersisted.current = result.state;
+      setState(result.state);
+      setStorageOk(true);
+    } else if (result.status === 'failed') {
+      setStorageOk(false);
+      setRecoveryAvailable(getRecoveryRaw() !== null);
+    }
+    return result.status;
+  }, [state]);
 
   const toggleFavorite = useCallback((gameId: string) => {
     let added = false;

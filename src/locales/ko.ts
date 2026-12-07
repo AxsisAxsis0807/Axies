@@ -319,6 +319,8 @@ export const ko = {
   "result.retry": "다시 플레이",
   "result.otherGames": "다른 테스트",
   "result.leaderboard": "이 테스트의 랭킹",
+  "result.recordLimit": "기록이 2,000개 한도에 도달했습니다. 기존 기록은 유지되며 이번 측정은 저장되지 않았습니다. 나가기 전에 이번 기록을 별도로 내보내세요.",
+  "result.exportRun": "이번 기록만 내보내기 (JSON)",
   "result.saved": "이 기기에 저장되었습니다.",
   "result.saveFailed": "결과를 저장할 수 없습니다(저장 공간이 부족하거나 차단되었을 수 있습니다). 현재 세션에만 표시됩니다.",
   "result.provisional": "임시 등급 기준",

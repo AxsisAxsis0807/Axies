@@ -249,6 +249,8 @@ export const ja: Record<MessageKey, string> = {
   'result.retry': 'もう一度プレイ',
   'result.otherGames': '他のテスト',
   'result.leaderboard': 'このテストのランキング',
+  "result.recordLimit": "記録が上限の2,000件に達しました。既存の記録は保持され、この測定は保存されていません。画面を離れる前に今回の記録を個別に書き出せます。",
+  "result.exportRun": "今回の記録だけをエクスポート（JSON）",
   'result.saved': 'この端末に保存しました。',
   'result.saveFailed':
     '結果を保存できませんでした（容量不足または保存不可の可能性）。このセッション内のみ表示されます。',

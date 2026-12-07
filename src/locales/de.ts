@@ -319,6 +319,8 @@ export const de = {
   "result.retry": "Erneut spielen",
   "result.otherGames": "Andere Tests",
   "result.leaderboard": "Bestenliste dieses Tests",
+  "result.recordLimit": "Das Limit von 2.000 Einträgen ist erreicht. Bestehende Einträge bleiben erhalten; dieser Durchlauf wurde nicht gespeichert. Exportiere ihn vor dem Verlassen.",
+  "result.exportRun": "Nur diesen Durchlauf exportieren (JSON)",
   "result.saved": "Auf diesem Gerät gespeichert.",
   "result.saveFailed": "Dieses Ergebnis konnte nicht gespeichert werden (Speicher möglicherweise voll oder blockiert). Es wird nur in dieser Sitzung angezeigt.",
   "result.provisional": "Grundlage des vorläufigen Rangs",

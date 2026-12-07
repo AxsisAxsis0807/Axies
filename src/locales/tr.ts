@@ -319,6 +319,8 @@ export const tr = {
   "result.retry": "Tekrar oyna",
   "result.otherGames": "Diğer testler",
   "result.leaderboard": "Bu testin liderlik tablosu",
+  "result.recordLimit": "2.000 kayıt sınırına ulaşıldı. Önceki kayıtlar korundu; bu sonuç kaydedilmedi. Ayrılmadan önce bu sonucu ayrı olarak dışa aktar.",
+  "result.exportRun": "Yalnızca bu sonucu dışa aktar (JSON)",
   "result.saved": "Bu cihaza kaydedildi.",
   "result.saveFailed": "Sonuç kaydedilemedi (depolama dolu veya engellenmiş olabilir). Yalnızca bu oturumda gösterilir.",
   "result.provisional": "Geçici rütbe temeli",

@@ -70,3 +70,33 @@ test('Tap Speed ends at the selected duration and records mixed input', async ({
   expect(records[0]).toMatchObject({ gameId: 'tapspeed', inputMethod: 'mixed', durationSec: 5, validTrials: 2, rulesVersion: '1.1.0' });
   expect(records[0].sessionMs).toBeLessThan(9000);
 });
+
+test('full record history is preserved and the unsaved result offers a separate export', async ({ page }) => {
+  await page.goto('/settings');
+  await page.locator('#settings-language').selectOption('en');
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('axies.state.v1') ?? '{}').settings?.language)).toBe('en');
+  await page.evaluate(() => {
+    const state = JSON.parse(localStorage.getItem('axies.state.v1')!);
+    state.records = Array.from({ length: 2000 }, (_, index) => ({
+      id: 'existing-' + index, gameId: 'reaction', slug: 'reaction-time',
+      score: 215, unit: 'ms', lowerIsBetter: true, inputMethod: 'mouse', deviceClass: 'desktop',
+      difficulty: 'EASY', durationSec: 20, rulesVersion: '1.0.0', gameVersion: '1.0.0',
+      validTrials: 5, invalidTrials: 0, metrics: [], settings: { trials: '5' },
+      playedAt: 1700000000000 + index, sessionMs: 8000,
+    }));
+    state.settings.gameSettings.tapspeed = { duration: '5' };
+    localStorage.setItem('axies.state.v1', JSON.stringify(state));
+  });
+  await page.goto('/games/tap-speed/play');
+  const original = await page.evaluate(() => localStorage.getItem('axies.state.v1'));
+  await page.getByRole('button', { name: 'Start', exact: true }).click();
+  const panel = page.getByRole('button', { name: 'Tap here or press Space.' });
+  await expect(panel).toBeVisible({ timeout: 10000 });
+  await panel.click();
+  await expect(page.getByText('Run complete', { exact: true })).toBeVisible({ timeout: 10000 });
+  await expect(page.getByRole('alert')).toContainText('Existing records are preserved');
+  await expect(page.getByText('Saved to this device.', { exact: true })).toHaveCount(0);
+  await expect(page.getByText('New personal best', { exact: true })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Export this run only (JSON)', exact: true })).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem('axies.state.v1'))).toBe(original);
+});

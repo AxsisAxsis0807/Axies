@@ -34,7 +34,7 @@ function recordDuration(game: GameDefinition, settings: GameSettings): number {
 
 export function GameRunner({ game, onExit }: { game: GameDefinition; onExit: () => void }) {
   const { t } = useI18n();
-  const { settings: appSettings, setGameSettings, addRecord, records, storageOk } = useAppData();
+  const { settings: appSettings, setGameSettings, addRecord, records } = useAppData();
   const [settings, setSettings] = useState<GameSettings>(() =>
     resolveSettings(game, appSettings.gameSettings[game.id]),
   );
@@ -72,7 +72,7 @@ export function GameRunner({ game, onExit }: { game: GameDefinition; onExit: () 
         rulesVersion: game.rulesVersion,
       };
       const previousBest = bestInBucket(records, bucket, outcome.lowerIsBetter) ?? null;
-      const newBest = !previousBest || isBetter(outcome.score, previousBest.score, outcome.lowerIsBetter);
+      const beatsPreviousBest = !previousBest || isBetter(outcome.score, previousBest.score, outcome.lowerIsBetter);
       const sessionMs = sessionStartedAt !== null
         ? Math.max(0, performance.now() - sessionStartedAt)
         : 0;
@@ -103,8 +103,9 @@ export function GameRunner({ game, onExit }: { game: GameDefinition; onExit: () 
         outcome.score,
       );
 
-      addRecord(record);
-      setResult({ outcome, record, previousBest, newBest, rank });
+      const saveStatus = addRecord(record);
+      const newBest = saveStatus === 'saved' && beatsPreviousBest;
+      setResult({ outcome, record, previousBest, newBest, rank, saveStatus });
       if (newBest) sound.cue('best');
     },
     [addRecord, deviceClass, game, records, finishSession, sessionStartedAt, settings, sound],
@@ -338,11 +339,6 @@ export function GameRunner({ game, onExit }: { game: GameDefinition; onExit: () 
           </Card>
         ) : null}
 
-        {!storageOk && session.phase === 'result' ? (
-          <p className="mt-3 text-center text-xs" style={{ color: 'var(--c-warning)' }}>
-            {t('result.saveFailed')}
-          </p>
-        ) : null}
       </main>
 
       <Modal

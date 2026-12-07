@@ -319,6 +319,8 @@ export const zhHant = {
   "result.retry": "再玩一次",
   "result.otherGames": "其他測試",
   "result.leaderboard": "本項測試排行榜",
+  "result.recordLimit": "已達到 2000 筆紀錄上限。既有紀錄已保留，本次測試未儲存。離開前可單獨匯出本次紀錄。",
+  "result.exportRun": "僅匯出本次紀錄（JSON）",
   "result.saved": "已儲存在此裝置。",
   "result.saveFailed": "無法儲存結果（儲存空間可能已滿或遭封鎖）。僅在目前工作階段中顯示。",
   "result.provisional": "暫定牌位依據",
